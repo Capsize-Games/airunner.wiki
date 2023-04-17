@@ -78,6 +78,7 @@ Linux
 pip install bitsandbytes triton
 ```
 
+Install AI Runner
 ```
 pip install airunner
 ```

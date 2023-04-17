@@ -4,6 +4,13 @@
 
 ---
 
+## Using AI Runner
+
+Type what you would like to see int the prompt textbox. Type what you would like to guide the generator away from
+in the negative prompt textbox. Click the "Generate" button to generate an image. Adjust settings as you see fit.
+
+---
+
 ### Model support
 
 Stable Diffusion v1 and v2 models are supported in the following formats

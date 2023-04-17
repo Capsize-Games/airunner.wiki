@@ -23,22 +23,27 @@ Install the codecs
 
 ---
 
-### Source
+### Source and PyPi
 
-**Install required libraries**
+Follow these steps to install AI Runner from source or pypi
+
+#### Install required libraries
+
 ```
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
 ```
 
-Windows
+On Windows
 ```
 pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
 ```
 
-Linux
+On Linux
 ```
 pip install bitsandbytes triton
 ```
+
+#### Source installation
 
 **Clone handler and install**
 ```
@@ -57,26 +62,9 @@ cd airunner && pip install -e . --no-deps
 python airunner/src/airunner/main.py
 ```
 
----
-
-### Pypi
+#### Pypi Installation
 
 Currently there isn't much of an external API so using AI Runner as a library is not recommended.
-
-**Install required libraries**
-```
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
-```
-
-Windows
-```
-pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
-```
-
-Linux
-```
-pip install bitsandbytes triton
-```
 
 Install AI Runner
 ```

@@ -13,12 +13,7 @@ If you would like contribute towards development, or want to use the bleeding ed
 - Ubuntu 20.04+ or Windows 10+
 - Python 3.10.6
 - pip-23.0.1
-
-**Txt2video support on Linux**
-
-Install the codecs 
-
-`sudo apt-get install ubuntu-restricted-extras`
+- **Txt2video support on Linux requires code installation** `sudo apt-get install ubuntu-restricted-extras`
 
 
 ---

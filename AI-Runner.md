@@ -1,3 +1,58 @@
-Welcome to the AI Runner wiki.
-
 ![image](https://user-images.githubusercontent.com/25737761/229358959-f67a54d0-3ad8-40a2-bd15-f56c46e6a8b6.png)
+
+[Download the official build for AI Runner](https://capsizegames.itch.io/ai-runner)
+
+---
+
+### Model support
+
+Stable Diffusion v1 and v2 models are supported in the following formats
+
+#### File formats
+
+- Diffusers
+- Safetensors
+- ckpt files
+- Textual Inversion embeddings
+
+#### Models
+
+- txt2txt
+- img2img
+- txt2pix
+- inpaint / outpaint
+- controlnet
+
+#### Stable Diffusion Path (custom model folder)
+
+AI Runner has several models listed in the model dropdown by default.
+When you attempt to use a model the program will automatically download
+it from huggingface.co.
+
+If you want to use your own models that you've downloaded or trained, plcae
+them into a folder of your choice then in the tool bar
+navigate to `Settings > Preferences` and add the absolute path to the folder you created.
+
+---
+
+#### Textual Inversion
+
+Place textual inversion embeddings in a folder called `embeddings` inside of your custom model folder.
+
+---
+
+### Keyboard / Mouse controls
+
+The following are some previous undocumented features
+
+Misc
+- `hold middle mouse + drag` - Pan the canvas
+
+With the brush tool selected:
+- `hold left or right mouse and drag` - Draw on the canvas
+
+With the eraser tool selected:
+- `hold left or right mouse and drag` - Erase on the canvas
+
+With the active grid area tool selected:
+- `hold ctrl or shift and scroll up or down` - Changes the width and height of the active grid area

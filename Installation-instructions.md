@@ -1,10 +1,10 @@
-## Compiled installation (recommended)
+## :cd: Compiled installation (recommended)
 
 The best way to use AI Runner is by [downloading the official build from itch.io](https://capsizegames.itch.io/ai-runner) or by using the [https://itch.io/app](itch.io app) which will allow you to easily update AI Runner, keep up with the devlogs and more.
 
 ---
 
-## Development installation
+## 💻 Development installation
 
 If you would like contribute towards development, or want to use the bleeding edge version of AI Runner you can do so in three different ways - Docker, pypi or bare-metal.
 
@@ -16,7 +16,7 @@ If you would like contribute towards development, or want to use the bleeding ed
 
 ---
 
-### Source and PyPi
+### 🔧 Source and PyPi
 
 Follow these steps to install AI Runner from source or pypi
 
@@ -69,7 +69,7 @@ pip install airunner
 
 ---
 
-### Docker
+### 🔧 Docker
 
 [Current builds of AI Runner are compiled with pyinstaller on docker.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
 

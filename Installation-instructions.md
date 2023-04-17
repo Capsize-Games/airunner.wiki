@@ -14,7 +14,8 @@ If you would like contribute towards development, or want to use the bleeding ed
 
 **Txt2video support on Linux**
 
-Install the codecs `sudo apt-get install ubuntu-restricted-extras`
+Install the codecs 
+`sudo apt-get install ubuntu-restricted-extras`
 
 ---
 

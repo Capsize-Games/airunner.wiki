@@ -25,6 +25,8 @@ Stable Diffusion v1 and v2 models are supported in the following formats
 
 #### Stable Diffusion Path (custom model folder)
 
+![image](https://user-images.githubusercontent.com/25737761/232480118-1c3eef59-7434-4837-b638-24f132cac73b.png)
+
 AI Runner has several models listed in the model dropdown by default.
 When you attempt to use a model the program will automatically download
 it from huggingface.co.

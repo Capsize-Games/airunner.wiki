@@ -97,6 +97,7 @@ Run it with `./dist/airunner/airunner`
 Install required libraries
 ```
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
+pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
 ```
 
 Clone handler
@@ -109,11 +110,6 @@ Clone AI Runner
 ```
 git clone -b develop https://github.com/Capsize-Games/airunner.git
 cd airunner && pip install -e .
-```
-
-Install dependencies
-```
-pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
 ```
 
 Run

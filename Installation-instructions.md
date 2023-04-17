@@ -92,14 +92,12 @@ Run it with `./dist/airunner/airunner`
 
 ### Source
 
-#### Windows
-
-Install required libraries
+**Install required libraries**
 ```
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
 ```
 
-Install bits and bytes
+**Install bits and bytes**
 
 Windows
 ```
@@ -111,19 +109,19 @@ Linux
 pip install bitsandbytes triton
 ```
 
-Clone handler and install
+**Clone handler and install**
 ```
 git clone -b develop https://github.com/Capsize-Games/aihandler.git
 cd aihandler && pip install -e .
 ```
 
-Clone AI Runner
+**Clone AI Runner and install**
 ```
 git clone -b develop https://github.com/Capsize-Games/airunner.git
 cd airunner && pip install -e . --no-deps
 ```
 
-Run
+**Run**
 ```
 python airunner/src/airunner/main.py
 ```

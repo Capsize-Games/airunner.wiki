@@ -18,6 +18,45 @@ Install the codecs
 
 `sudo apt-get install ubuntu-restricted-extras`
 
+
+---
+
+### Source
+
+**Install required libraries**
+```
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
+```
+
+**Install bits and bytes**
+
+Windows
+```
+pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
+```
+
+Linux
+```
+pip install bitsandbytes triton
+```
+
+**Clone handler and install**
+```
+git clone -b develop https://github.com/Capsize-Games/aihandler.git
+cd aihandler && pip install -e .
+```
+
+**Clone AI Runner and install**
+```
+git clone -b develop https://github.com/Capsize-Games/airunner.git
+cd airunner && pip install -e . --no-deps
+```
+
+**Run**
+```
+python airunner/src/airunner/main.py
+```
+
 ---
 
 ### Pypi
@@ -87,41 +126,3 @@ docker run -it -e DEV_ENV=0 -e AIRUNNER_ENVIRONMENT=prod -e AIRUNNER_OS=windows 
 docker run --rm -m 24g --cpus=12 -v $(pwd)/dist:/app/dist -v $(pwd)/build:/app/build ghcr.io/capsize-games/airunner/airunner:windows bash build.windows.sh
 ```
 Run it with `./dist/airunner/airunner`
-
----
-
-### Source
-
-**Install required libraries**
-```
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
-```
-
-**Install bits and bytes**
-
-Windows
-```
-pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
-```
-
-Linux
-```
-pip install bitsandbytes triton
-```
-
-**Clone handler and install**
-```
-git clone -b develop https://github.com/Capsize-Games/aihandler.git
-cd aihandler && pip install -e .
-```
-
-**Clone AI Runner and install**
-```
-git clone -b develop https://github.com/Capsize-Games/airunner.git
-cd airunner && pip install -e . --no-deps
-```
-
-**Run**
-```
-python airunner/src/airunner/main.py
-```

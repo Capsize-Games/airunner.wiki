@@ -30,8 +30,6 @@ Install the codecs
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
 ```
 
-**Install bits and bytes**
-
 Windows
 ```
 pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
@@ -63,19 +61,24 @@ python airunner/src/airunner/main.py
 
 ### Pypi
 
-If you would like to use AI Runner as a library, follow this method of installation.
 Currently there isn't much of an external API so using AI Runner as a library is not recommended.
 
-#### Windows
+**Install required libraries**
 ```
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
-pip install airunner
+```
+
+Windows
+```
 pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
 ```
 
-#### Linux
+Linux
 ```
-pip install torch torchvision torchaudio bitsandbytes triton==2.0.0
+pip install bitsandbytes triton
+```
+
+```
 pip install airunner
 ```
 

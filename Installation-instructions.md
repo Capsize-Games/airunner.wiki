@@ -13,8 +13,6 @@ If you would like contribute towards development, or want to use the bleeding ed
 - Ubuntu 20.04+ or Windows 10+
 - Python 3.10.6
 - pip-23.0.1
-- **Txt2video support on Linux requires code installation** `sudo apt-get install ubuntu-restricted-extras`
-
 
 ---
 
@@ -36,6 +34,9 @@ pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-
 On Linux
 ```
 pip install bitsandbytes triton
+
+# txt2vid support on linux:
+sudo apt-get install ubuntu-restricted-extras
 ```
 
 #### Source installation

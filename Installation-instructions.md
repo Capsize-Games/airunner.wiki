@@ -1,6 +1,6 @@
 ## 💿 Compiled installation (recommended)
 
-[Download the official build from itch.io](https://capsizegames.itch.io/ai-runner) or by using the [https://itch.io/app](itch.io app) which will allow you to easily update AI Runner, keep up with the devlogs and more.
+[Download the official build from itch.io](https://capsizegames.itch.io/ai-runner) or by using the [itch.io app](https://itch.io/app) which will allow you to easily update AI Runner, keep up with the devlogs and more.
 
 ---
 

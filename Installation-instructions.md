@@ -22,10 +22,6 @@ Follow these steps to install AI Runner from source or pypi
 
 #### Install required libraries
 
-```
-pip install torch torchvision torchaudio
-```
-
 On Windows
 ```
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu117
@@ -34,7 +30,7 @@ pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-
 
 On Linux
 ```
-pip install bitsandbytes triton
+pip install torch torchvision torchaudio bitsandbytes triton
 
 # txt2vid support on linux:
 sudo apt-get install ubuntu-restricted-extras

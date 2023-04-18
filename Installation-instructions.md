@@ -38,19 +38,19 @@ sudo apt-get install ubuntu-restricted-extras
 
 #### Source installation
 
-**Clone handler and install**
+Clone handler and install
 ```
 git clone -b develop https://github.com/Capsize-Games/aihandler.git
 cd aihandler && pip install -e .
 ```
 
-**Clone AI Runner and install**
+Clone AI Runner and install
 ```
 git clone -b develop https://github.com/Capsize-Games/airunner.git
 cd airunner && pip install -e . --no-deps
 ```
 
-**Run**
+Run
 ```
 python airunner/src/airunner/main.py
 ```

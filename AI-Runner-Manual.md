@@ -44,6 +44,22 @@ navigate to `Settings > Preferences` and add the absolute path to the folder you
 
 ---
 
+#### LoRA
+
+In order to use LoRA files, you must enable the `airunner-lora` extension from the extensions menu.
+
+1. Ensure you have set your stable diffusion path (See `Stable Diffusion Path` for more info)
+2. Place lora files called `lora` inside of your stable diffusion folder.
+3. Navigate to `Settings > Extensions`
+4. In the extensions popup window click `Install` next to the `airunner-lora` extension
+5. Restart AI Runner
+
+A new LoRA tab will be visible to the right of the embeddings tab
+
+![image](https://user-images.githubusercontent.com/25737761/235156049-3bc00ddb-919f-4092-a4a1-a40cebfa0389.png)
+
+---
+
 #### Textual Inversion
 
 Place textual inversion embeddings in a folder called `embeddings` inside of your custom model folder.

@@ -35,6 +35,7 @@ pip install torch torchvision torchaudio bitsandbytes triton
 # txt2vid support on linux:
 sudo apt-get install ubuntu-restricted-extras
 ```
+---
 
 #### Source installation
 
@@ -54,6 +55,8 @@ Run
 ```
 python airunner/src/airunner/main.py
 ```
+
+---
 
 #### Pypi Installation
 

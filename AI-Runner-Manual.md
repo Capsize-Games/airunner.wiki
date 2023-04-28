@@ -64,6 +64,10 @@ A new LoRA tab will be visible to the right of the embeddings tab
 
 Place textual inversion embeddings in a folder called `embeddings` inside of your custom model folder.
 
+Embeddings will be visible in the `Embeddings` tab to the right of the `Prompt` tab
+
+![image](https://user-images.githubusercontent.com/25737761/235156349-3a38141c-fdd0-4704-bf72-1bee33e04b8b.png)
+
 ---
 
 ### Keyboard / Mouse controls

@@ -72,7 +72,7 @@ def toolbar_injection(self, toolbar: QFrame):
 
 ---
 
-### Extension submissions
+## Extension submissions
 
 In order to submit an extension for review, send a email to [extensions@capsize.gg](extensions@capsize.gg) with a link to your extension on github.
 

@@ -30,7 +30,7 @@ Use the `do_menubar_injection` to manipulate the menubar.
 **Example**
 ```
 class Extension(BaseExtension):
-    def do_menubar_injection(self):
+    def menubar_injection(self, menubar: QMenu):
         menubar.addMenu("Menu Example")
 ```
 ![menubar_injection](https://user-images.githubusercontent.com/25737761/235321864-80a16262-f513-47cd-ae30-bd35888da4b4.png)

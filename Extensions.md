@@ -19,9 +19,13 @@ class Extension(BaseExtension):
 
 ## Injection methods
 
+You can modify various GUI elements by adding specific injection methods to your `Extension` class.
+
 ### Menubar
 
-You can modify the menu bar by creating a `do_menubar_injection` method in your Extension
+The menubar sits at the very top of the main window.
+
+Use the `do_menubar_injection` to manipulate the menubar.
 
 **Example**
 ```

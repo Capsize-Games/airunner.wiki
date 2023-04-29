@@ -36,6 +36,8 @@ def generator_tab_injection(self, tab: QWidget, tab_name: str = None):
 
 See the [LoRA extension for an extensive example](https://github.com/Capsize-Games/airunner-lora/blob/master/main.py)
 
+![generator_injection](https://user-images.githubusercontent.com/25737761/235323929-d0439860-7256-4ca7-a911-d0d3fe05a16f.png)
+
 ---
 
 ### Menubar

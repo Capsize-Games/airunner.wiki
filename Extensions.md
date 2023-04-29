@@ -48,6 +48,9 @@ def toolbar_injection(self, toolbar: QFrame):
     self.example_button = QPushButton("Button Example")
     toolbar.layout().addWidget(self.example_button)
 ```
+![toolbar_injection](https://user-images.githubusercontent.com/25737761/235323621-4511d030-179d-4620-92ea-5d485de6d9dc.png)
+
+
 
 ---
 

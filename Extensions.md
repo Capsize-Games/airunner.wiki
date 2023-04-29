@@ -21,6 +21,23 @@ class Extension(BaseExtension):
 
 You can modify various GUI elements by adding specific injection methods to your `Extension` class.
 
+### Generator tab
+
+`Generator tab` refers to widget which contains all of the elements found in each generator section
+
+Use the `generator_tab_injection` function to manipulate the `Generator tab`
+
+**Example**
+```
+def generator_tab_injection(self, tab: QWidget, tab_name: str = None):
+   # modifications here
+   ...
+```
+
+See the [LoRA extension for an extensive example](https://github.com/Capsize-Games/airunner-lora/blob/master/main.py)
+
+---
+
 ### Menubar
 
 The menubar sits at the very top of the main window.
@@ -35,6 +52,7 @@ class Extension(BaseExtension):
 ```
 ![menubar_injection](https://user-images.githubusercontent.com/25737761/235321864-80a16262-f513-47cd-ae30-bd35888da4b4.png)
 
+---
 
 ### Toolbar
 
@@ -49,8 +67,6 @@ def toolbar_injection(self, toolbar: QFrame):
     toolbar.layout().addWidget(self.example_button)
 ```
 ![toolbar_injection](https://user-images.githubusercontent.com/25737761/235323621-4511d030-179d-4620-92ea-5d485de6d9dc.png)
-
-
 
 ---
 

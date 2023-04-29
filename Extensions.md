@@ -25,7 +25,7 @@ You can modify various GUI elements by adding specific injection methods to your
 
 The menubar sits at the very top of the main window.
 
-Use the `do_menubar_injection` to manipulate the menubar.
+Use the `menubar_injection` function to manipulate the menubar.
 
 **Example**
 ```
@@ -35,6 +35,19 @@ class Extension(BaseExtension):
 ```
 ![menubar_injection](https://user-images.githubusercontent.com/25737761/235321864-80a16262-f513-47cd-ae30-bd35888da4b4.png)
 
+
+### Toolbar
+
+The toolbar sits just under the menubar and contains various buttons such as Undo and Redo.
+
+Use the `toolbar_injection` function to manipulate the toolbar.
+
+**Example**
+```
+def toolbar_injection(self, toolbar: QFrame):
+    self.example_button = QPushButton("Button Example")
+    toolbar.layout().addWidget(self.example_button)
+```
 
 ---
 

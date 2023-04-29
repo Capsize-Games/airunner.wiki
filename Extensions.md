@@ -28,8 +28,7 @@ You can modify the menu bar by creating a `do_menubar_injection` method in your 
 **Example**
 ```
 def do_menubar_injection(self):
-    for extension in self.settings_manager.settings.active_extensions.get():
-        extension.menubar_injection(self.window.menubar)
+    menubar.addMenu("Menu Example")
 ```
 
 ---

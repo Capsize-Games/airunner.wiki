@@ -25,8 +25,9 @@ You can modify the menu bar by creating a `do_menubar_injection` method in your 
 
 **Example**
 ```
-def do_menubar_injection(self):
-    menubar.addMenu("Menu Example")
+class Extension(BaseExtension):
+    def do_menubar_injection(self):
+        menubar.addMenu("Menu Example")
 ```
 ![menubar_injection](https://user-images.githubusercontent.com/25737761/235321864-80a16262-f513-47cd-ae30-bd35888da4b4.png)
 

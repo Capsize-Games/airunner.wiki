@@ -4,13 +4,32 @@ Extensions are a work in progress. Keep an eye on this page for updates on how t
 
 ---
 
+## Extension class
+
+Extensions must contain a `main.py` file which extends the `BaseExtension` class.
+
+**Example**
+```
+from airunner.extensions import BaseExtension
+
+
+class Extension(BaseExtension):
+    ...
+```
+
 ## Injection methods
 
-![image](https://user-images.githubusercontent.com/25737761/235321761-d764dfd9-e61d-4b12-9f7a-803a54638e5c.png)
+### Menubar
 
+You can modify the menu bar by creating a `do_menubar_injection` method in your Extension
+
+![menubar_injection](https://user-images.githubusercontent.com/25737761/235321864-80a16262-f513-47cd-ae30-bd35888da4b4.png)
+
+**Example**
 ```
-def menubar_injection(self, menubar):
-    pass
+def do_menubar_injection(self):
+    for extension in self.settings_manager.settings.active_extensions.get():
+        extension.menubar_injection(self.window.menubar)
 ```
 
 ---

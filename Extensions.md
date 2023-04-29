@@ -72,6 +72,38 @@ def toolbar_injection(self, toolbar: QFrame):
 
 ---
 
+### Generate data injection
+
+When generate is called, AI Runner passes form data from the generate tab to a class which is responsible for handling Stable Diffusion generation. The data which is passed to this class can be manipulated with the `generate_data_injection` function.
+
+**Example**
+```
+def generate_data_injection(self, data):
+    data["options"]["lora"] = []
+    for lora in self.available_loras(data["action"]):
+        if lora["enabled"]:
+            print(lora)
+            data["options"]["lora"].append((lora["name"], lora["scale"]))
+    return data
+```
+
+---
+
+### Image generation manipulation
+
+the `call_pipe` method can be used to gain access to the stable diffusion model.
+
+
+```
+def call_pipe(self, options: dict, model_base_path: str, pipe: object, **kwargs):
+   ...
+   return pipe
+```
+
+See the [LoRA extension for an extensive example](https://github.com/Capsize-Games/airunner-lora/blob/master/main.py)
+
+---
+
 ## Extension submissions
 
 In order to submit an extension for review, send a email to [extensions@capsize.gg](extensions@capsize.gg) with a link to your extension on github.

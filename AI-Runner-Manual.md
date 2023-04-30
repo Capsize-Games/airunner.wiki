@@ -49,7 +49,7 @@ navigate to `Settings > Preferences` and add the absolute path to the folder you
 In order to use LoRA files, you must enable the `airunner-lora` extension from the extensions menu.
 
 1. Ensure you have set your stable diffusion path (See `Stable Diffusion Path` for more info)
-2. Place lora files called `lora` inside of your stable diffusion folder.
+2. Place lora files in a folder called `lora` inside of your stable diffusion folder.
 3. Navigate to `Settings > Extensions`
 4. In the extensions popup window click `Install` next to the `airunner-lora` extension
 5. Restart AI Runner

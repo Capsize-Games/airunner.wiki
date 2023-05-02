@@ -16,7 +16,9 @@ in the negative prompt textbox. Click the "Generate" button to generate an image
 To change the default huggingface cache directory, set the `HF_HOME` environment variable to your desired path.
 
 **Example**
-`HF_HOME="<path>" airunner`
+```
+HF_HOME="<path>" airunner
+```
 
 ---
 

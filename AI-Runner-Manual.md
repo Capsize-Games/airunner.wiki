@@ -11,6 +11,15 @@ in the negative prompt textbox. Click the "Generate" button to generate an image
 
 ---
 
+## Huggingface cache directory
+
+To change the default huggingface cache directory, set the `HF_HOME` environment variable to your desired path.
+
+**Example**
+`HF_HOME="<path>" airunner`
+
+---
+
 ### Model support
 
 Stable Diffusion v1 and v2 models are supported in the following formats

@@ -11,17 +11,6 @@ in the negative prompt textbox. Click the "Generate" button to generate an image
 
 ---
 
-## Huggingface cache directory
-
-To change the default huggingface cache directory, set the `HF_HOME` environment variable to your desired path.
-
-**Example**
-```
-HF_HOME="<path>" airunner
-```
-
----
-
 ### Model support
 
 Stable Diffusion v1 and v2 models are supported in the following formats
@@ -97,4 +86,15 @@ With the eraser tool selected:
 - `hold left or right mouse and drag` - Erase on the canvas
 
 With the active grid area tool selected:
-- `hold ctrl or shift and scroll up or down` - Changes the width and height of the active grid area
+- `hold ctrl or shift and scroll up or down` - Changes the width and height of the active grid area++
+
+---
+
+### Huggingface cache directory
+
+To change the default huggingface cache directory, set the `HF_HOME` environment variable to your desired path.
+
+**Example**
+```
+HF_HOME="<path>" airunner
+```

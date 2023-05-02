@@ -92,6 +92,7 @@ With the active grid area tool selected:
 
 ### Huggingface cache directory
 
+By default, models downloaded from huggingface will be stored in `~/home/.cache/huggingface`.
 To change the default huggingface cache directory, set the `HF_HOME` environment variable to your desired path.
 
 **Example**

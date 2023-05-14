@@ -1,6 +1,8 @@
-## More information coming soon
+## Coming soon
 
 Extensions are a work in progress. Keep an eye on this page for updates on how to create extensions.
+
+Although a previous version of AI Runner contained extensions, only a LoRA extension has been released. The decision was made to move LoRA into the AI Runner code-base and remove extensions until the extension feature is more robust and mature.
 
 ---
 

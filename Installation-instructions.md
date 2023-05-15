@@ -30,7 +30,7 @@ pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-
 
 Linux
 ```
-pip install torch torchvision torchaudio bitsandbytes triton
+pip install bitsandbytes
 
 # txt2vid support on linux:
 sudo apt-get install ubuntu-restricted-extras
@@ -43,6 +43,11 @@ Clone handler and install
 ```
 git clone -b develop https://github.com/Capsize-Games/aihandler.git
 cd aihandler && pip install -e .
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+git clone https://github.com/openai/triton.git
+cd triton/python
+pip install cmake
+pip install -e .
 ```
 
 Clone AI Runner and install

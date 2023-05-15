@@ -43,11 +43,19 @@ Clone handler and install
 ```
 git clone -b develop https://github.com/Capsize-Games/aihandler.git
 cd aihandler && pip install -e .
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
+```
+
+Install Triton
+```
 git clone https://github.com/openai/triton.git
 cd triton/python
 pip install cmake
 pip install -e .
+```
+
+Install torch
+```
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
 ```
 
 Clone AI Runner and install

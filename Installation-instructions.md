@@ -2,7 +2,7 @@
 
 [Download the official build from itch.io](https://capsizegames.itch.io/ai-runner) or by using the [itch.io app](https://itch.io/app) which will allow you to easily update AI Runner, keep up with the devlogs and more.
 
-### Itch.io launcher
+### Itch.io app
 
 I strongly recommend using the [itch.io launcher](https://itch.io/app) which will automatically check for updates.
 

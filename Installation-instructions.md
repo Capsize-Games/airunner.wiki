@@ -127,7 +127,7 @@ docker push ghcr.io/capsize-games/airunner/airunner:linux
 
 Windows
 ```
-docker-compose -f docker-compose.windows.yml run windows_prod xvfb-run -e /dev/stdout wine64 C:/Python310/python.ex^CZ:/app/airunner/src/airunner/main.py
+docker-compose -f docker-compose.windows.yml run windows_prod xvfb-run -e /dev/stdout wine64 C:/Python310/python.exe Z:/app/airunner/src/airunner/main.py
 ```
 
 Linux

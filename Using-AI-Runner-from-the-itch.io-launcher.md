@@ -4,9 +4,9 @@
 
 ## Launch AI Runner from the itch.io application
 
-To launching AI Runner from within the itch.io application, simply click the AI Runner icon (circled in the image below)
+To launching AI Runner from within the itch.io application, simply click any of the the AI Runner icons (circled in the image below)
 
-![image](https://github.com/Capsize-Games/airunner/assets/25737761/1bea5dcb-88dd-4ec4-af21-e9c45f7f372a)
+![image](https://github.com/Capsize-Games/airunner/assets/25737761/ca1fd1c0-09f3-4cab-8e4e-3e8c190046d1)
 
 ## Check for updates
 

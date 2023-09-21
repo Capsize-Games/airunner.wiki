@@ -10,3 +10,4 @@ Templates have a `.ui` extension are located the `src/airunner/pyqt` directory.
 
 - Launch designer `pyside6-designer`
 - Create Python files from UI templates `pyuic6 -o <file_name>.py <file_name>.ui`
+- Build resources file `pyside6-rcc -o resources.py resources.qrc`

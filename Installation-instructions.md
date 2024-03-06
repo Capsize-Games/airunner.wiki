@@ -21,7 +21,6 @@ If you would like contribute towards development, or want to use the bleeding ed
 
 - Ubuntu 20.04+ or Windows 10+
 - Python 3.10.6
-- pip-23.0.1
 
 ---
 
@@ -31,51 +30,26 @@ Follow these steps to install AI Runner from source or pypi
 
 #### Install required libraries
 
-Windows
-```
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install https://github.com/acpopescu/bitsandbytes/releases/download/v0.38.0-win0/bitsandbytes-0.38.1-py3-none-any.whl
+```bash
+pip install airunner
 ```
 
-Linux
-```
-pip install bitsandbytes
-
-# txt2vid support on linux:
-sudo apt-get install ubuntu-restricted-extras
-```
 ---
 
 #### Source installation
 
 Clone handler and install
-```
-git clone -b develop https://github.com/Capsize-Games/aihandler.git
-cd aihandler && pip install -e .
-```
 
-Install Triton
-```
-git clone https://github.com/openai/triton.git
-cd triton/python
-pip install cmake
-pip install -e .
-```
-
-Install torch
-```
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-```
-
-Clone AI Runner and install
-```
+```bash
 git clone -b develop https://github.com/Capsize-Games/airunner.git
-cd airunner && pip install -e . --no-deps
+cd airunner && pip install -e .
 ```
 
 Run
-```
-python airunner/src/airunner/main.py
+
+```bash
+cd src/airunner
+python main.py
 ```
 
 ---
@@ -103,21 +77,21 @@ docker pull ghcr.io/capsize-games/airunner/airunner:windows
 ```
 
 Linux
-```
+```bash
 docker pull ghcr.io/capsize-games/airunner/airunner:linux
 ```
 
 **Build Docker**
 
 Windows
-```
+```bash
 docker-compose -f docker-compose.windows.yml build
 docker tag ghcr.io/capsize-games/airunner/airunner:windows ghcr.io/capsize-games/airunner/airunner:windows
 docker push ghcr.io/capsize-games/airunner/airunner:windows
 ```
 
 Linux
-```
+```bash
 docker-compose -f docker-compose.yml build
 docker tag ghcr.io/capsize-games/airunner/airunner:linux ghcr.io/capsize-games/airunner/airunner:linux
 docker push ghcr.io/capsize-games/airunner/airunner:linux
@@ -126,28 +100,28 @@ docker push ghcr.io/capsize-games/airunner/airunner:linux
 **Run the app using Docker**
 
 Windows
-```
+```bash
 docker-compose -f docker-compose.windows.yml run windows_prod xvfb-run -e /dev/stdout wine64 C:/Python310/python.exe Z:/app/airunner/src/airunner/main.py
 ```
 
 Linux
-```
+```bash
 docker-compose run linux python3 /app/main.py
 ```
 
 **Build latest version** of AI Runner using Docker locally - this will output a `build` and `dist` folder on your machine.
 
 Windows
-```
+```bash
 docker run -it -e DEV_ENV=0 -e AIRUNNER_ENVIRONMENT=prod -e AIRUNNER_OS=windows -e PYTORCH_CUDA_ALLOC_CONF=garbage_collection_threshold:0.9,max_split_size_mb:512 -e NUMBA_CACHE_DIR=/tmp/numba_cache -e DISABLE_TELEMETRY=1 -v %cd%/build:/app/build -v %cd%/dist:/app/dist ghcr.io/capsize-games/airunner/airunner:windows wine64 build.windows.cmd
 ```
 
 Linux
-```
+```bash
 docker run -it -e DEV_ENV=0 -e AIRUNNER_ENVIRONMENT=prod -e AIRUNNER_OS=linux -e PYTORCH_CUDA_ALLOC_CONF=garbage_collection_threshold:0.9,max_split_size_mb:512 -e NUMBA_CACHE_DIR=/tmp/numba_cache -e DISABLE_TELEMETRY=1 -e TCL_LIBDIR_PATH=/usr/lib/x86_64-linux-gnu/ -e TK_LIBDIR_PATH=/usr/lib/x86_64-linux-gnu/ -v $(pwd)/build:/app/build -v $(pwd)/dist:/app/dist ghcr.io/capsize-games/airunner/airunner:linux bash build.sh
 ```
 
 Run the build
-```
+```bash
 ./dist/airunner/airunner
 ```

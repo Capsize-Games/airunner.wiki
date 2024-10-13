@@ -166,4 +166,4 @@ There was a problem when trying to write in your cache folder (~/.airunner/huggi
 
 Nothing has gone wrong. 
 
-(Facehuggershield)[https://github.com/capsize-games/facehuggershield] is a configuration library for [Defendatron](https://github.com/capsize-games/defendatron) which is a wrapper library for several security based libraries. (its libraries all the way down). This suit of libraries removes the ability for huggingface libraries to access the internet, restricts disc access and more. The subsequent warning messages come from those Huggingface libraries which are complaining that they have lost this access.
+[Facehuggershield](https://github.com/capsize-games/facehuggershield) is a configuration library for [Defendatron](https://github.com/capsize-games/defendatron) which is a wrapper library for several security based libraries. (its libraries all the way down). This suit of libraries removes the ability for huggingface libraries to access the internet, restricts disc access and more. The subsequent warning messages come from those Huggingface libraries which are complaining that they have lost this access.

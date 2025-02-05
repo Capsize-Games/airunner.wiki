@@ -1,10 +1,10 @@
 AI Runner uses a SQLite database which is located at `~/local/share/.airunner` on Linux. 
 
-Models use SQL Alchemy and [are defined here.](https://github.com/Capsize-Games/airunner/blob/master/src/airunner/data/models/settings_models.py).
+Models use SQL Alchemy and [are defined here.](https://github.com/Capsize-Games/airunner/blob/master/src/airunner/data/models/settings_models.py)
 
 We use alembic to maintain our migrations. 
 
-## Create an alembic migration
+## Modifying models
 
 When modifying models, we must generate and run migrations.
 

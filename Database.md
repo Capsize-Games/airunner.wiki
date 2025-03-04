@@ -12,13 +12,13 @@ export AI_RUNNER_DATABASE_URL="postgresql+psycopg2://user:password@hostname/data
 
 These URLs follow SQLAlchemy's database URL format.
 
-Models
+## Models
 
-ORM
+### ORM
 
 AI Runner uses SQLAlchemy as its Object-Relational Mapper (ORM). Models are defined in src/airunner/data/models/ and inherit from the Base class.
 
-Example:
+**Example:**
 
 ```python
 from airunner.data.models.base import Base
@@ -27,7 +27,7 @@ class Foo(Base):
     ...
 ```
 
-Migrations
+### Migrations
 
 When modifying models, database migrations must be generated and applied.
 
@@ -35,7 +35,7 @@ AI Runner uses Alembic to manage migrations.
 
 To generate migrations with the autogenerate flag, navigate to the src/airunner directory, where the alembic.ini file is located.
 
-Example:
+**Example:**
 
 ```bash
 cd src/airunner
@@ -44,7 +44,7 @@ alembic revision --autogenerate -m "Add use_grid_image_as_input and lock_input_i
 
 The generated migration will include upgrade and downgrade functions reflecting the changes in your models. However, manual edits may be required to add database inspections and exception handling. Refer to existing migrations for best practices.
 
-Applying Migrations
+### Applying Migrations
 
 When running airunner, migrations will be applied automatically. You can also run them manually:
 

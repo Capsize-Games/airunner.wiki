@@ -1,4 +1,22 @@
-AI Runner uses a SQLite database which is located at `~/local/share/.airunner` on Linux. 
+By default, AI Runner uses a SQLite database which is located at `~/local/share/.airunner` on Linux. 
+
+We use the sqlalchemy ORM. Models are defined in `src/airunner/data/models/`. All models extend from the `Base` class.
+
+```python
+From airunner.data.models.base import Base
+
+
+class Foo(Base):
+    ...
+```
+
+If you need to use a different 
+
+This can be changed by setting the AI_RUNNER_DATABASE_URL and ASYNC_AI_RUNNER_DATABASE_URL environment variables.
+
+Example
+
+AI_RUNNER_DATABASE_URL="postgresql+psycopg2://user:password@hostname/database_name"
 
 Models use SQL Alchemy and [are defined here.](https://github.com/Capsize-Games/airunner/blob/master/src/airunner/data/models/settings_models.py)
 

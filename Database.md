@@ -8,6 +8,7 @@ To use a different database, set the `AI_RUNNER_DATABASE_URL` and `ASYNC_AI_RUNN
 
 ```bash
 export AI_RUNNER_DATABASE_URL="postgresql+psycopg2://user:password@hostname/database_name"
+```
 
 These URLs follow SQLAlchemy's database URL format.
 
@@ -19,10 +20,12 @@ AI Runner uses SQLAlchemy as its Object-Relational Mapper (ORM). Models are defi
 
 Example:
 
+```python
 from airunner.data.models.base import Base
 
 class Foo(Base):
     ...
+```
 
 Migrations
 
@@ -34,8 +37,10 @@ To generate migrations with the autogenerate flag, navigate to the src/airunner 
 
 Example:
 
+```bash
 cd src/airunner
 alembic revision --autogenerate -m "Add use_grid_image_as_input and lock_input_image to OutpaintSettings"
+```
 
 The generated migration will include upgrade and downgrade functions reflecting the changes in your models. However, manual edits may be required to add database inspections and exception handling. Refer to existing migrations for best practices.
 
@@ -43,6 +48,8 @@ Applying Migrations
 
 When running airunner, migrations will be applied automatically. You can also run them manually:
 
+```bash
 alembic upgrade head
+```
 
 For more details on Alembic commands, see [Alembic's documentation.](https://alembic.sqlalchemy.org/)

@@ -1,40 +1,48 @@
-By default, AI Runner uses a SQLite database which is located at `~/local/share/.airunner` on Linux. 
+## Engine
 
-We use the sqlalchemy ORM. Models are defined in `src/airunner/data/models/`. All models extend from the `Base` class.
+By default, AI Runner uses an SQLite database, located at `~/local/share/.airunner` on Linux.
 
-```python
-From airunner.data.models.base import Base
+To use a different database, set the `AI_RUNNER_DATABASE_URL` and `ASYNC_AI_RUNNER_DATABASE_URL` environment variables.
 
+**Example (PostgreSQL with psycopg2)**
+
+```bash
+export AI_RUNNER_DATABASE_URL="postgresql+psycopg2://user:password@hostname/database_name"
+
+These URLs follow SQLAlchemy's database URL format.
+
+Models
+
+ORM
+
+AI Runner uses SQLAlchemy as its Object-Relational Mapper (ORM). Models are defined in src/airunner/data/models/ and inherit from the Base class.
+
+Example:
+
+from airunner.data.models.base import Base
 
 class Foo(Base):
     ...
-```
 
-If you need to use a different database, you can do so by setting the `AI_RUNNER_DATABASE_URL` and `ASYNC_AI_RUNNER_DATABASE_URL` environment variables.
+Migrations
 
-Example
+When modifying models, database migrations must be generated and applied.
 
-```
-AI_RUNNER_DATABASE_URL="postgresql+psycopg2://user:password@hostname/database_name"
-```
+AI Runner uses Alembic to manage migrations.
 
-## Modifying models
+To generate migrations with the autogenerate flag, navigate to the src/airunner directory, where the alembic.ini file is located.
 
-When modifying models, we must generate and run migrations.
+Example:
 
-We use alembic to maintain our migrations. 
-
-In order to generate alembic migrations with the `autogenerate` flag we must be in the `src/airunner` directory where the `alembic.ini` file is located.
-
-**Example**
-
-```bash
 cd src/airunner
 alembic revision --autogenerate -m "Add use_grid_image_as_input and lock_input_image to OutpaintSettings"
-```
 
-After generating the migration, both `upgrade` and `downgrade` functions should automatically contain the database changes which match any changes you have made to a given model or models, however it is still be nessecary to edit the generated migration and add db inspections and exception handling. Reference existing migrations for examples on how to handle this.
+The generated migration will include upgrade and downgrade functions reflecting the changes in your models. However, manual edits may be required to add database inspections and exception handling. Refer to existing migrations for best practices.
 
-Running `airunner` will automatically run the alembic migration, but you can also run `alembic upgrade head` to manually run migrations.
+Applying Migrations
 
-See alembic's documentation for more information on how to upgrade, downgrade or otherwise use alembic.
+When running airunner, migrations will be applied automatically. You can also run them manually:
+
+alembic upgrade head
+
+For more details on Alembic commands, see [Alembic's documentation.](https://alembic.sqlalchemy.org/)

@@ -17,26 +17,24 @@ There are two ways to install and use AI Runner for development purposes.
 
 ### 📦 Source and PyPi
 
-All of the following methods assume you are running on a Linux machine. The windows build is handled with Wine.
-
 **Install prerequisites**
 
 ```bash
-sudo apt update
-sudo apt install -y fonts-noto-color-emoji
-sudo apt install -y libportaudio2
-sudo apt install -y libxcb-cursor0
-sudo apt install -y espeak
-sudo apt install -y xclip
-sudo apt install -y git
-sudo apt install -y python3-pip
-sudo apt install -y python3.10-venv
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
 ```
 
 #### PyPi Installation
 
+**Windows**
+
 ```bash
 pip install airunner
+```
+
+**Linux**
+
+```bash
+pip install airunner[linux]
 ```
 
 Run AI Runner
@@ -51,7 +49,29 @@ Clone and checkout the latest version of AI Runner
 
 ```bash
 git clone -b develop https://github.com/Capsize-Games/airunner.git
-cd airunner && pip install -e .
+cd airunner
+```
+
+**Windows**
+
+```bash
+pip install -e .
+```
+
+**Linux**
+
+```bash
+pip install -e .[linux]
+```
+
+#### Upgrade timm
+
+[controlnet-aux](https://github.com/huggingface/controlnet_aux) uses an old 
+version of timm, so we must manually upgrade. You'll see this error after 
+upgrading which can be safely ignored.
+
+```bash
+pip install --upgrade timm==1.0.15
 ```
 
 Run AI Runner

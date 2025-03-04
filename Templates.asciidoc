@@ -64,4 +64,4 @@ After creating or modifying a template, compile `.ui` files into Python files wi
 
 ```bash
 python bin/build_ui.py
-``
+```

@@ -168,22 +168,3 @@ docker run -it \
     ghcr.io/capsize-games/airunner/airunner:windows \
     wine64 build.windows.cmd
 ```
-
-## Expected warning messages
-
-When you run AI Runner, you should expect to see the following messages displayed in the terminal
-
-```bash
-Activating facehugger shield...
-Setting Hugging Face environment variables
-INFO:defendatron:Activating defendatron
-INFO:defendatron:Activating shadowlogger
-Write attempt: 1
-Write attempt from: /usr/lib/python3.10/tempfile.py
-File system operations are not allowed. Attempted to create directory: ('~/.airunner/huggingface/hub',)
-There was a problem when trying to write in your cache folder (~/.airunner/huggingface/hub). You should set the environment variable TRANSFORMERS_CACHE to a writable directory.
-```
-
-Nothing has gone wrong. 
-
-[Facehuggershield](https://github.com/capsize-games/facehuggershield) is a configuration library for [Defendatron](https://github.com/capsize-games/defendatron) which is a wrapper library for several security based libraries. (its libraries all the way down). This suit of libraries removes the ability for huggingface libraries to access the internet, restricts disc access and more. The subsequent warning messages come from those Huggingface libraries which are complaining that they have lost this access.

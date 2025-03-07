@@ -1,115 +1,116 @@
-## 💿 Packaged installation (recommended)
+## 💿 Installation
 
-[Download the official build from itch.io](https://capsizegames.itch.io/ai-runner) or by using the [itch.io app](https://itch.io/app) which will allow you to easily update AI Runner, keep up with the devlogs and more.
-
-### Itch.io app
-
-Use the [itch.io launcher](https://itch.io/app) which will automatically check for updates.
-
-![image](https://github.com/Capsize-Games/airunner/assets/25737761/921e4561-23fe-44a0-b520-991332fb96a9)
-
+AI Runner can be installed and used for development in two ways: via PyPi or from source.
 
 ---
 
-## 💻 Development installation
+### 📦 PyPi Installation
 
-There are two ways to install and use AI Runner for development purposes.
-
-### 📦 Source and PyPi
-
-**Install prerequisites**
+#### Install Prerequisites
+Before installing AI Runner, install the required PyTorch packages:
 
 ```bash
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
 ```
 
-#### PyPi Installation
+#### Install AI Runner
 
-**Windows**
-
+**Windows:**
 ```bash
 pip install airunner
 ```
 
-**Linux**
-
+**Linux:**
 ```bash
 pip install airunner[linux]
 ```
 
-Run AI Runner
+#### Selective Installation
+AI Runner provides optional extras that allow you to install only the necessary dependencies based on your use case. You can install these selectively using:
 
+```bash
+pip install airunner[gui,linux,dev,art,llm,tts]
+```
+
+For development, you can install AI Runner with editable mode:
+```bash
+pip install -e .[gui,linux,dev,art,llm,tts]
+```
+
+**Available Extras:**
+- `gui` - Installs PySide6 for the graphical user interface
+- `linux` - Installs Linux-specific dependencies like `faiss-gpu` and `tensorrt`
+- `dev` - Installs development tools like `pytest` and `python-dotenv`
+- `art` - Installs dependencies for Stable Diffusion and image generation
+- `llm` - Installs dependencies for language models and AI processing
+- `tts` - Installs text-to-speech dependencies
+
+#### Run AI Runner
 ```bash
 airunner
 ```
 
-#### Source Installation
+---
 
-Clone and checkout the latest version of AI Runner
+### 🛠️ Source Installation
 
+Clone and checkout the latest version of AI Runner:
 ```bash
 git clone -b develop https://github.com/Capsize-Games/airunner.git
 cd airunner
 ```
 
-**Windows**
+#### Install Dependencies
 
+**Windows:**
 ```bash
 pip install -e .
 ```
 
-**Linux**
-
+**Linux:**
 ```bash
 pip install -e .[linux]
 ```
 
-#### Upgrade timm
-
-[controlnet-aux](https://github.com/huggingface/controlnet_aux) uses an old 
-version of timm, so we must manually upgrade. You'll see this error after 
-upgrading which can be safely ignored.
+#### Upgrade `timm`
+The [[controlnet-aux](https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux) package requires an older version of `timm`, so manually upgrading is necessary. The following error after upgrading can be safely ignored.
 
 ```bash
 pip install --upgrade timm==1.0.15
 ```
 
-Run AI Runner
-
+#### Run AI Runner from Source
 ```bash
 cd src/airunner
 python main.py
 ```
 
-## 🐳 Packaging with Docker
+---
 
-[Current builds of AI Runner are compiled with pyinstaller on docker.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
+## 🐳 Docker Installation
 
-### Linux
+Current builds of AI Runner are compiled using PyInstaller within Docker. [[See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
 
-**Pull Docker container from repo**
+### 🐧 Linux Docker Installation
 
-Linux
+#### Pull Docker Container
 ```bash
 docker pull ghcr.io/capsize-games/airunner/airunner:linux
 ```
 
-**Build Docker**
-
+#### Build Docker
 ```bash
 docker-compose -f docker-compose.yml build
 ```
 
-**Push latest docker image to Github (admin only)**
-
+#### Push Latest Docker Image (Admin Only)
 ```bash
 docker tag ghcr.io/capsize-games/airunner/airunner:linux ghcr.io/capsize-games/airunner/airunner:linux
 docker push ghcr.io/capsize-games/airunner/airunner:linux
 ```
 
-**Build latest version** of AI Runner using Docker locally - this will output a `build` and `dist` folder on your machine.
-
-Linux
+#### Build AI Runner Locally
+This command outputs `build` and `dist` folders on your machine.
 ```bash
 docker run -it --privileged \
     -e DEV_ENV=0 \
@@ -127,34 +128,33 @@ docker run -it --privileged \
     bash -c "mkdir -p /app/build /app/dist && chmod -R 777 /app/build /app/dist && su appuser -c 'cd /app && bash build.sh'"
 ```
 
-Run the build
+#### Run AI Runner
 ```bash
 ./dist/airunner/airunner
 ```
 
-### Windows
+---
 
-**Pull Docker container from repo**
+### 🖥️ Windows Docker Installation
 
+#### Pull Docker Container
 ```bash
 docker pull ghcr.io/capsize-games/airunner/airunner:windows
 ```
 
-**Build Docker**
-
+#### Build Docker
 ```bash
 docker-compose -f docker-compose.windows.yml build
 ```
 
-**Push latest docker image to Github (admin only)**
-
+#### Push Latest Docker Image (Admin Only)
 ```bash
 docker tag ghcr.io/capsize-games/airunner/airunner:windows ghcr.io/capsize-games/airunner/airunner:windows
 docker push ghcr.io/capsize-games/airunner/airunner:windows
 ```
 
-**Build latest version** of AI Runner using Docker locally - this will output a `build` and `dist` folder on your machine.
-
+#### Build AI Runner Locally
+This command outputs `build` and `dist` folders on your machine.
 ```bash
 docker run -it \
     -e DEV_ENV=0 \

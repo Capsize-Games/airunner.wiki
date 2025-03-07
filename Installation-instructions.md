@@ -6,6 +6,23 @@ AI Runner can be installed and used for development in two ways: via PyPi or fro
 
 ### 📦 PyPi Installation
 
+#### Setting Up a Virtual Environment (Recommended)
+To keep your dependencies isolated and prevent conflicts, it is recommended to use a virtual environment.
+
+**Create and activate a virtual environment:**
+
+**Windows:**
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+
+**Linux/macOS:**
+```bash
+python -m venv venv
+source venv/bin/activate
+```
+
 #### Install Prerequisites
 Before installing AI Runner, install the required PyTorch packages:
 

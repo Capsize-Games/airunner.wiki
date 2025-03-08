@@ -1,4 +1,4 @@
-## 💿 Installation
+## 💽 Installation
 
 ### 🛠 Using Python 3.10 on Ubuntu 24.04
 
@@ -24,7 +24,7 @@ AI Runner can be installed and used for development in two ways: via PyPi or fro
 
 ---
 
-### 🎙️ PyPi Installation
+### 🎧 PyPi Installation
 
 #### Setting Up a Virtual Environment (Recommended)
 To keep your dependencies isolated and prevent conflicts, it is recommended to use a virtual environment.
@@ -89,6 +89,26 @@ airunner
 
 ---
 
+## 🛠 Command-Line Arguments
+
+AI Runner supports several command-line arguments that provide additional functionality:
+
+- `--clear-window-settings`: Clears the window settings, useful when the application crashes at an unusual window size or if a user needs to reset the UI settings before launching.
+- `--print-llm-system-prompt`: Prints the LLM system prompt to the command line, helpful for debugging and understanding system-generated prompts.
+- `--perform-llm-analysis`: Enables experimental LLM analysis, allowing advanced AI-related computations and insights.
+
+To use these arguments, simply pass them when running AI Runner:
+```bash
+airunner --clear-window-settings
+```
+
+You can combine multiple flags if needed:
+```bash
+airunner --clear-window-settings --print-llm-system-prompt
+```
+
+---
+
 ### 🛠️ Source Installation
 
 Clone and checkout the latest version of AI Runner:
@@ -110,7 +130,7 @@ pip install -e .[linux]
 ```
 
 #### Upgrade `timm`
-The [[[controlnet-aux](https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux) package requires an older version of `timm`, so manually upgrading is necessary. The following error after upgrading can be safely ignored.
+The [[[[controlnet-aux](https://github.com/huggingface/controlnet_aux)]([https://github.com/huggingface/controlnet_aux)](](https://github.com/huggingface/controlnet_aux)%5D()https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux) package requires an older version of `timm`, so manually upgrading is necessary. The following error after upgrading can be safely ignored.
 
 ```bash
 pip install --upgrade timm==1.0.15
@@ -126,7 +146,7 @@ python main.py
 
 ## 🐓 Docker Installation
 
-Current builds of AI Runner are compiled using PyInstaller within Docker. [[[See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
+Current builds of AI Runner are compiled using PyInstaller within Docker. [[[[See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)]([https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)%5D()https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
 
 ### 🐧 Linux Docker Installation
 
@@ -168,40 +188,4 @@ docker run -it --privileged \
 #### Run AI Runner
 ```bash
 ./dist/airunner/airunner
-```
-
----
-
-### 🖥️ Windows Docker Installation
-
-#### Pull Docker Container
-```bash
-docker pull ghcr.io/capsize-games/airunner/airunner:windows
-```
-
-#### Build Docker
-```bash
-docker-compose -f docker-compose.windows.yml build
-```
-
-#### Push Latest Docker Image (Admin Only)
-```bash
-docker tag ghcr.io/capsize-games/airunner/airunner:windows ghcr.io/capsize-games/airunner/airunner:windows
-docker push ghcr.io/capsize-games/airunner/airunner:windows
-```
-
-#### Build AI Runner Locally
-This command outputs `build` and `dist` folders on your machine.
-```bash
-docker run -it \
-    -e DEV_ENV=0 \
-    -e AIRUNNER_ENVIRONMENT=prod \
-    -e AIRUNNER_OS=windows \
-    -e PYTORCH_CUDA_ALLOC_CONF=garbage_collection_threshold:0.9,max_split_size_mb:512 \
-    -e NUMBA_CACHE_DIR=/tmp/numba_cache \
-    -e DISABLE_TELEMETRY=1 \
-    -v %cd%/build:/app/build \
-    -v %cd%/dist:/app/dist \
-    ghcr.io/capsize-games/airunner/airunner:windows \
-    wine64 build.windows.cmd
 ```

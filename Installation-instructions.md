@@ -1,10 +1,30 @@
 ## 💿 Installation
 
+### 🛠 Using Python 3.10 on Ubuntu 24.04
+
+Ubuntu 24.04 comes with Python 3.12 by default, but AI Runner requires Python 3.10. To install Python 3.10 from Deadsnakes and set it up properly, follow these steps:
+
+```bash
+sudo apt update && sudo apt upgrade
+sudo add-apt-repository ppa:deadsnakes/ppa -y
+sudo apt update
+sudo apt install python3.10 python3.10-venv python3.10-distutils python3.10-dev
+```
+
+Ensure that you use `python3.10` explicitly when creating your virtual environment:
+
+```bash
+python3.10 -m venv venv
+source venv/bin/activate
+```
+
+---
+
 AI Runner can be installed and used for development in two ways: via PyPi or from source.
 
 ---
 
-### 📦 PyPi Installation
+### 🎙️ PyPi Installation
 
 #### Setting Up a Virtual Environment (Recommended)
 To keep your dependencies isolated and prevent conflicts, it is recommended to use a virtual environment.
@@ -19,7 +39,7 @@ venv\Scripts\activate
 
 **Linux/macOS:**
 ```bash
-python -m venv venv
+python3.10 -m venv venv
 source venv/bin/activate
 ```
 
@@ -90,7 +110,7 @@ pip install -e .[linux]
 ```
 
 #### Upgrade `timm`
-The [[controlnet-aux](https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux) package requires an older version of `timm`, so manually upgrading is necessary. The following error after upgrading can be safely ignored.
+The [[[controlnet-aux](https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux) package requires an older version of `timm`, so manually upgrading is necessary. The following error after upgrading can be safely ignored.
 
 ```bash
 pip install --upgrade timm==1.0.15
@@ -104,9 +124,9 @@ python main.py
 
 ---
 
-## 🐳 Docker Installation
+## 🐓 Docker Installation
 
-Current builds of AI Runner are compiled using PyInstaller within Docker. [[See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
+Current builds of AI Runner are compiled using PyInstaller within Docker. [[[See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
 
 ### 🐧 Linux Docker Installation
 

@@ -82,6 +82,8 @@ pip install -e .[gui,linux,dev,art,llm,tts]
 - `llm` - Installs dependencies for language models and AI processing
 - `tts` - Installs text-to-speech dependencies
 
+If you plan to run AI Runner as an application, install all of the extras.
+
 #### Run AI Runner
 ```bash
 airunner

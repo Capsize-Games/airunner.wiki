@@ -1,5 +1,3 @@
-# Widgets
-
 ## Overview
 Widgets in AI Runner are built using PySide6 and extend from the `BaseWidget` class, which provides common functionality such as state management, signal handling, and UI initialization. This document provides an overview of how widgets work, including the `BaseWidget` class, `MediatorMixin`, and specific widget implementations.
 

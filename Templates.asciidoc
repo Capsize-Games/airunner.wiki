@@ -6,8 +6,6 @@ AI Runner uses UI templates created and modified with the PySide6 Designer. Afte
 pyside6-designer
 ```
 
-![image](https://github.com/user-attachments/assets/833fcf10-5821-4afc-ae34-c41c17488754)
-
 ## Template Structure
 
 Templates have a `.ui` extension and are located inside `templates` subdirectories within individual `widgets` and `windows` directories. Each `.ui` template should have a matching Python widget file that loads it.

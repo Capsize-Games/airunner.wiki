@@ -52,19 +52,25 @@ class MyWidget(BaseWidget):
 
 ---
 
-## CanvasWidget
+## Creating a Widget
 
-`CanvasWidget` extends `BaseWidget` and provides a UI for drawing and image manipulation. It includes:
-- **Tool Handling:** Switch between different canvas tools such as brush, eraser, and selection.
-- **Signal-Based Events:** Responds to signals for tool changes, grid toggling, and cursor updates.
-- **Custom Cursor Support:** Changes the cursor based on the active tool.
+When creating a new widget, it must extend `BaseWidget` and define `signal_handlers` **before** calling `super().__init__(*args, **kwargs)`. This ensures that signals are properly registered before the widget is initialized.
 
-### Key Methods
-- `action_new()`: Clears the canvas.
-- `action_import()`: Imports an image to the canvas.
-- `action_export()`: Exports the current canvas image.
-- `action_toggle_brush()`: Enables the brush tool.
-- `action_toggle_eraser()`: Enables the eraser tool.
+### Example Widget Implementation
+```python
+from airunner.widgets.base_widget import BaseWidget
+from airunner.enums import SignalCode
+
+class ExampleWidget(BaseWidget):
+    def __init__(self, *args, **kwargs):
+        self.signal_handlers = {
+            SignalCode.EXAMPLE_SIGNAL: self.handle_example_signal
+        }
+        super().__init__(*args, **kwargs)
+    
+    def handle_example_signal(self, message):
+        print("Handling example signal:", message)
+```
 
 ---
 

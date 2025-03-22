@@ -146,7 +146,7 @@ python main.py
 
 ---
 
-## :whale: Docker Installation
+## 🐳 Docker Installation
 
 Current builds of AI Runner are compiled using PyInstaller within Docker. [[[[See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)]([https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)%5D()https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
 

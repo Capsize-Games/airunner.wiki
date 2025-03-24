@@ -1,4 +1,4 @@
-# LLM
+# General
 
 ## Shortcuts (Key Bindings)
 
@@ -15,6 +15,10 @@ Each shortcut includes a display name, key binding, description, and the interna
 | Navigate to URL      | `Ctrl+Shift+P`| Opens a URL input prompt                    |
 | Quit Application     | `Ctrl+Q`     | Quits AI Runner                              |
 | Refresh Stylesheet   | `F5`         | Reloads the current stylesheet               |
+
+---
+
+# LLM
 
 ## Chatbots
 

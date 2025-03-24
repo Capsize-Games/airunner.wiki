@@ -200,6 +200,11 @@ These values define default colors and theme names.
 - **Description:** Your OpenAI API key (required if `AIRUNNER_LLM_USE_OPENAI` is True)
 
 
+**`AIRUNNER_LLM_USE_WEATHER_PROMPT`**
+- **Default:** `"1"` (True)
+- **Description:** Boolean to enable / disable weather prompt usage by LLM.
+
+
 ---
 
 ## Identity

@@ -80,6 +80,7 @@ pip install -e .[gui,linux,dev,art,llm,tts]
 - `dev` - Installs development tools like `pytest` and `python-dotenv`
 - `art` - Installs dependencies for Stable Diffusion and image generation
 - `llm` - Installs dependencies for language models and AI processing
+- `llm_weather` - Installs dependencies for weather API (used with LLM requests in handler if enabled).
 - `tts` - Installs text-to-speech dependencies
 
 If you plan to run AI Runner as an application, install all of the extras.

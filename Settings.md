@@ -81,6 +81,11 @@ These are default folders for various types of input/output and model data.
 - **Default:** `"Image Files (*.png *.jpg *.jpeg)"`
 - **Description:** The types of images that the GUI file system is allowed to work with.
 
+
+**`AIRUNNER_ART_ENABLED`**
+- **Default:** `"1"` (true)
+- **Description:** Toggle whether or not AI art (Stable Diffusion) is enabled.
+
 ---
 
 ## Color & Theme Settings

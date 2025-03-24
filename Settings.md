@@ -77,6 +77,10 @@ These are default folders for various types of input/output and model data.
 - **Default:** `"NSFW content detected"`
 - **Description:** message used in signal when NSFW content is detected
 
+**`AIRUNNER_VALID_IMAGE_FILES`**
+- **Default:** `"Image Files (*.png *.jpg *.jpeg)"`
+- **Description:** The types of images that the file system is allowed to work with.
+
 ---
 
 ## Color & Theme Settings

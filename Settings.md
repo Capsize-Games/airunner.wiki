@@ -206,6 +206,26 @@ Each shortcut includes a display name, key binding, description, and the interna
 - **Default:** `"mistralai/mistral-7b-instruct:free"`
 - **Description:** The model path of the OpenRouter model you wish to use.
 
+**`AIRUNNER_LLM_USE_LOCAL`**
+- **Default:** `"1"` (True)
+- **Description:** Boolean that determines if you want to use an LLM running on your local hardware.
+
+**`AIRUNNER_LLM_USE_OPENROUTER`**
+- **Default:** `"0"` (False)
+- **Description:** Boolean that determines if you want to use an LLM running on OpenRouter API.
+
+**`AIRUNNER_LLM_OPENROUTER_API_KEY`**
+- **Default:** `""`
+- **Description:** Your OpenRouter API key (required if `AIRUNNER_LLM_USE_OPENROUTER` is True)
+
+**`AIRUNNER_LLM_USE_OPENAI`**
+- **Default:** `"0"` (False)
+- **Description:** Boolean that determines if you want to use an LLM runing on OpenAI API.
+
+**`AIRUNNER_LLM_OPENAI_API_KEY`**
+- **Default:** `""`
+- **Description:** Your OpenAI API key (required if `AIRUNNER_LLM_USE_OPENAI` is True)
+
 
 ---
 

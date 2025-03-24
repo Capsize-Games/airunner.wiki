@@ -4,7 +4,7 @@
 
 # Environment Variables
 
-These environment variables control the behavior of AI Runner. Be sure to set them appropriately before launching the application.
+These environment variables control the behavior of AI Runner. Be sure to set them appropriately before launching the application. Everything here is optional.
 
 ---
 

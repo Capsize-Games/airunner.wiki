@@ -44,7 +44,7 @@ alembic revision --autogenerate -m "Add use_grid_image_as_input and lock_input_i
 
 The generated migration will include upgrade and downgrade functions reflecting the changes in your models. However, manual edits may be required to add database inspections and exception handling. Refer to existing migrations for best practices.
 
-### Applying Migrations
+#### Applying Migrations
 
 When running airunner, migrations will be applied automatically. You can also run them manually:
 

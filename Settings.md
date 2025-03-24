@@ -48,18 +48,6 @@ These are default folders for various types of input/output and model data.
 - **Default:** `~/.local/share/airunner`  
 - **Description:** Base directory for AI Runner persistent data.
 
-**`DEFAULT_PATH_SETTINGS`**
-
-This cannot be overridden with environment variables.
-
-- **documents_path:** `text/other/documents`
-- **ebook_path:** `text/other/ebooks`
-- **image_path:** `art/other/images`
-- **llama_index_path:** `text/rag/db`
-- **webpages_path:** `text/other/webpages`
-- **stt_model_path:** `text/models/stt`
-- **tts_model_path:** `text/models/tts`
-
 ---
 
 ## Image Generation Settings
@@ -84,20 +72,6 @@ This cannot be overridden with environment variables.
 **`AIRUNNER_MAX_SEED`**
 - **Default:** `4294967295`  
 - **Description:** Maximum random seed value used in image generation.
-
----
-
-## Text-to-Speech (eSpeak) Settings
-
-**`ESPEAK_SETTINGS`**
-
-This cannot be overridden with environment variables.
-
-- **Voices:** `m1`, `m2`, `m3` (Male), `f1`, `f2`, `f3` (Female)  
-- **Rate:** Min `-100`, Max `100`, Default `0`
-- **Pitch:** Min `-100`, Max `100`, Default `0`
-- **Volume:** Min `0`, Max `100`, Default `100`
-- **Punctuation Modes:** `none`, `some`, `all`
 
 ---
 

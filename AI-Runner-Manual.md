@@ -1,5 +1,21 @@
 # LLM
 
+## Shortcuts (Key Bindings)
+
+Each shortcut includes a display name, key binding, description, and the internal signal it triggers.
+
+| Action               | Key          | Description                                  |
+|----------------------|--------------|----------------------------------------------|
+| Generate Image       | `F1`         | Triggers Stable Diffusion image generation   |
+| Brush Tool           | `B`          | Selects the brush tool                       |
+| Eraser Tool          | `E`          | Selects the eraser tool                      |
+| Move Tool            | `V`          | Selects the move tool                        |
+| Select Tool          | `S`          | Selects the selection tool                   |
+| Interrupt Process    | `Ctrl+Shift+I`| Interrupts current AI generation task       |
+| Navigate to URL      | `Ctrl+Shift+P`| Opens a URL input prompt                    |
+| Quit Application     | `Ctrl+Q`     | Quits AI Runner                              |
+| Refresh Stylesheet   | `F5`         | Reloads the current stylesheet               |
+
 ## Chatbots
 
 ### Mood / personality

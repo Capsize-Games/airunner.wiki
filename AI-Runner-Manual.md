@@ -26,6 +26,18 @@ Each shortcut includes a display name, key binding, description, and the interna
 
 ### Weather
 
+Weather is an experimental feature that makes use of the [Open-Meteo API](https://open-meteo.com/).
+
+To enable, set your zipcode in `AI Runner Preferences > User Settings > Zipcode`
+
+![image](https://github.com/user-attachments/assets/1d05e062-f759-4076-bde7-6d700becf20f)
+
+And check the `Use Datetime` option under `AI Runner Preferences > Chatbot`
+
+![image](https://github.com/user-attachments/assets/52204c57-0b80-4c72-9887-1577bed1c039)
+
+After setting 
+
 ## RAG
 
 ## Text-to-speech

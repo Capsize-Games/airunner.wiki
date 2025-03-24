@@ -79,7 +79,7 @@ These are default folders for various types of input/output and model data.
 
 **`AIRUNNER_VALID_IMAGE_FILES`**
 - **Default:** `"Image Files (*.png *.jpg *.jpeg)"`
-- **Description:** The types of images that the file system is allowed to work with.
+- **Description:** The types of images that the GUI file system is allowed to work with.
 
 ---
 

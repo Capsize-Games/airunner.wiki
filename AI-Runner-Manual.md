@@ -36,7 +36,9 @@ And check the `Use Datetime` option under `AI Runner Preferences > Chatbot`
 
 ![image](https://github.com/user-attachments/assets/52204c57-0b80-4c72-9887-1577bed1c039)
 
-After setting 
+The weather API is usable without a key. Requests are cached and results can be presented in your preferred temperature unit.
+
+As one might guess, weather data is limited to the zipcode that is set in the user preferences. This feature could be expanded in many ways, including agent tools, more data retrieval, data displayed in the GUI and more. For now it allows you to do things like conversationally ask if you need a coat, or simply talk about the weather like one might do with a human.
 
 ## RAG
 

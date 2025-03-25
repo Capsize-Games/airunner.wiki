@@ -23,3 +23,5 @@ Checkpoints must go in your `airunner` folder
 ├── checkpoints
 └── checkpoints_v2
 ```
+
+You should not expect 

@@ -208,3 +208,18 @@ These values define default colors and theme names.
 - **Default:** `None`  
 - **Description:** Can be used to define a custom message routing backend.
 
+---
+
+## Text-to-speech
+
+### OpenVoice settings
+
+**`AIRUNNER_TTS_MODEL_TYPE`**
+- **Default:** `None`
+- **Description:** Set to `"openvoice"` to try experimental OpenVoice text-to-speech support
+
+
+**`AIRUNNER_TTS_SPEAKER_RECORDING_PATH=`**
+- **Default:** `""`
+- **Description:** Set path to an mp3 file containing a voice you want to clone (example `"~/Desktop/bob_ross.mp3"`)
+

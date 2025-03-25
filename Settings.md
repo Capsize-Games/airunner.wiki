@@ -158,6 +158,10 @@ These values define default colors and theme names.
 - **Default:** `"1"` (True)
 - **Description:** Allow conversation summaries.
 
+**`AIRUNNER_LLM_PERFORM_CONVERSATION_RAG`**
+- **Default:** `"1"` (True)
+- **Description:** Allow RAG on conversations.
+
 **`AIRUNNER_LLM_PRINT_SYSTEM_PROMPT`**
 - **Default:** `"0"` (False)
 - **Description:** Allow conversation summaries.

@@ -18,7 +18,7 @@ In order to use this experimental voice feature, follow these steps
 
 Checkpoints must go in your `airunner` folder
 
-``plaintext
+```plaintext
 ~/airunner/text/models/tts/openvoice/
 ├── checkpoints
 └── checkpoints_v2

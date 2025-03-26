@@ -1,6 +1,26 @@
-# LLM
+# 👽 LLM
 
-# Text-to-speech
+## 🤖 Chatbots
+
+### Mood
+
+### Conversation summary
+
+### Conversation indexing
+
+### User data extraction
+
+### Weather
+
+## 📄 RAG
+
+### Documents
+
+### News
+
+### Conversations
+
+# 📃➡️💬 Text-to-Speech
 
 ## espeak
 
@@ -26,10 +46,24 @@ Checkpoints must go in your `airunner` folder
 └── checkpoints_v2
 ```
 
-# Speech-to-text
+# 💬➡️📃 Speech-to-Text
 
 ## Whisper
 
-# Art
+# 🎨 Art
 
 ## Stable Diffusion
+
+### Supported models
+
+### Text-to-Image
+
+### Image-to-Image
+
+### Inpaint / Outpaint
+
+### Controlnet
+
+### Prompt weighting
+
+#### Prompt bridge

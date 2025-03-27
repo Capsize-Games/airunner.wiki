@@ -1,7 +1,7 @@
-# Integrating Pygame with AI Runner using PySide6
+# Integrating Pygame with AI Runner
 
 ## Overview
-This guide explains how developers can integrate their Pygame projects with **AI Runner**, a PySide6-based framework, enabling seamless interaction between PySide6 UI components, AI-generated responses, and Pygame-rendered visuals. The provided code establishes a clear and structured interface, making integration straightforward for your projects.
+This guide explains how to integrate a Pygame project with **AI Runner**, enabling seamless interaction between PySide6 UI components, AI-generated responses, and Pygame-rendered visuals. The goal is to establish a clear and structured interface, making integration straightforward for your projects.
 
 ## Components
 
@@ -96,6 +96,7 @@ Handle the response in:
 def _handle_llm_response(self, response: LLMResponse):
     # Handle AI response here
 ```
+
 
 ## Best Practices
 - Always handle `pygame.quit()` within your `quit()` method.

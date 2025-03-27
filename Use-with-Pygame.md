@@ -3,7 +3,7 @@
 ## Overview
 This guide explains how to integrate a Pygame project with **AI Runner**, enabling seamless interaction between PySide6 UI components, AI-generated responses, and Pygame-rendered visuals. The goal is to establish a clear and structured interface, making integration straightforward for your projects.
 
-See `src/airunner/pygame_example` to see working code samples.
+See [src/airunner/pygame_example](https://github.com/Capsize-Games/airunner/tree/master/src/airunner/pygame_example) to see working code samples.
 
 ## Components
 

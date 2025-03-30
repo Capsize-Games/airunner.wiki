@@ -223,3 +223,17 @@ These values define default colors and theme names.
 - **Default:** `""`
 - **Description:** Set path to an mp3 file containing a voice you want to clone (example `"~/Desktop/bob_ross.mp3"`)
 
+---
+
+## Advanced Settings
+
+### Memory Preferences
+- **TF32 Mode**: Faster matrix multiplications on Ampere GPUs.
+- **Attention Slicing**: Reduces VRAM usage with minimal performance impact.
+- **Tile VAE**: Decodes large image batches with limited VRAM.
+- **Sequential CPU Offload**: Offloads weights to CPU for memory savings.
+- **ToMe Token Merging**: Merges redundant tokens for faster inference.
+
+### Export Preferences
+- **Metadata Options**: Includes prompt, negative prompt, scale, seed, and more.
+

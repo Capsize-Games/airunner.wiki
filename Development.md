@@ -7,3 +7,53 @@
 - All values must be set in your environment or a `.env` file before running AI Runner.
 - Be careful not to share sensitive tokens or API keys publicly.
 - See [Settings documentation](https://github.com/Capsize-Games/airunner/wiki/Settings) for available environment variables
+
+## Development Guidelines
+
+### Setting Up the Environment
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/Capsize-Games/airunner.git
+   cd airunner
+   ```
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Set up environment variables in a `.env` file or export them directly:
+   ```bash
+   export AI_RUNNER_DATABASE_URL="sqlite:///path/to/database.db"
+   export AIRUNNER_LOG_LEVEL="DEBUG"
+   ```
+
+### Running the Application in Development Mode
+Use the following command to start AI Runner in development mode:
+```bash
+python src/airunner/app.py
+```
+
+### Testing
+Run all unit tests:
+```bash
+python -m unittest discover -s src/airunner/tests
+```
+Run a specific test:
+```bash
+python -m unittest src/airunner/tests/test_file.py
+```
+
+### Code Style
+- Follow PEP 8 guidelines for Python code.
+- Use `black` for code formatting:
+  ```bash
+  black .
+  ```
+- Check for linting issues with `flake8`:
+  ```bash
+  flake8 src/airunner
+  ```
+
+### Contributing
+- Fork the repository and create a feature branch.
+- Ensure all tests pass before submitting a pull request.
+- Include detailed commit messages and documentation for new features.

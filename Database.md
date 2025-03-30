@@ -12,20 +12,37 @@ export AI_RUNNER_DATABASE_URL="postgresql+psycopg2://user:password@hostname/data
 
 These URLs follow SQLAlchemy's database URL format.
 
+## Advanced Database Features
+
+### Supported Engines
+- **SQLite**: Default database engine, located at `~/.local/share/.airunner` on Linux.
+- **PostgreSQL**: Supported via `AI_RUNNER_DATABASE_URL` and `ASYNC_AI_RUNNER_DATABASE_URL` environment variables.
+
+### Environment Variables
+- `AI_RUNNER_DATABASE_URL`: SQLAlchemy connection string for the primary database.
+- `ASYNC_AI_RUNNER_DATABASE_URL`: Connection string for asynchronous database operations.
+
+### Migrations
+- AI Runner uses Alembic for database migrations.
+- To generate migrations, navigate to the `src/airunner` directory and run:
+  ```bash
+  alembic revision --autogenerate -m "Migration message"
+  ```
+- Apply migrations manually with:
+  ```bash
+  alembic upgrade head
+  ```
+
 ## Models
 
-### ORM
-
-AI Runner uses SQLAlchemy as its Object-Relational Mapper (ORM). Models are defined in src/airunner/data/models/ and inherit from the Base class.
-
-**Example:**
-
-```python
-from airunner.data.models.base import Base
-
-class Foo(Base):
-    ...
-```
+### Advanced ORM Features
+- Models are defined in `src/airunner/data/models/` and inherit from the `Base` class.
+- Example:
+  ```python
+  from airunner.data.models.base import Base
+  class ExampleModel(Base):
+      ...
+  ```
 
 ### Migrations
 

@@ -31,13 +31,14 @@ The RAG system indexes past conversations, allowing chatbots to reference them f
 # 📃➡️💬 Text-to-Speech
 
 ## espeak
+The eSpeak engine provides lightweight and fast text-to-speech capabilities. It supports multiple languages and is suitable for systems with limited resources. Users can adjust pitch, speed, and volume to customize the voice output.
 
 ## SpeechT5
+SpeechT5 is a more advanced text-to-speech model that offers high-quality voice synthesis. It supports a wide range of languages and accents, making it ideal for applications requiring natural-sounding speech. Users can fine-tune the model for specific use cases.
 
 ## Experimental
 
 ### OpenVoice
-
 [OpenVoice](https://github.com/myshell-ai/OpenVoice) is an opensource voice cloning and text-to-speech inference library that matches or exceeds similar state-of-the-art models.
 
 In order to use this experimental voice feature, follow these steps
@@ -57,21 +58,29 @@ Checkpoints must go in your `airunner` folder
 # 💬➡️📃 Speech-to-Text
 
 ## Whisper
+Whisper is an advanced speech-to-text model developed by OpenAI. It supports multiple languages and can transcribe audio with high accuracy. Whisper is particularly effective for noisy environments and long-form audio transcription. Users can configure the model for real-time or batch processing.
 
 # 🎨 Art
 
 ## Stable Diffusion
 
 ### Supported models
+AI Runner supports multiple versions of Stable Diffusion, including SD 1.5, SDXL 1.0, and SDXL Turbo. These models enable high-quality image generation with varying levels of detail and complexity.
 
 ### Text-to-Image
+The text-to-image feature allows users to generate images based on textual descriptions. Users can specify prompts, adjust parameters like resolution and style, and generate unique visuals.
 
 ### Image-to-Image
+Image-to-image generation enables users to transform existing images into new ones. This feature supports style transfer, image enhancement, and creative modifications.
 
 ### Inpaint / Outpaint
+Inpainting allows users to edit specific parts of an image while preserving the surrounding context. Outpainting extends the boundaries of an image, generating new content that blends seamlessly with the original.
 
 ### Controlnet
+ControlNet provides advanced control over image generation by incorporating additional input data, such as sketches or segmentation maps. This feature is ideal for precise and guided image creation.
 
 ### Prompt weighting
+Prompt weighting allows users to emphasize or de-emphasize specific parts of a prompt. This feature gives users finer control over the generated output, enabling more targeted and creative results.
 
 #### Prompt bridge
+The prompt bridge feature connects multiple prompts, allowing users to combine ideas and generate complex, multi-faceted images.

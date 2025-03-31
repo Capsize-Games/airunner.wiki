@@ -68,5 +68,18 @@ This Python style guide outlines best practices for code consistency, readabilit
 - Write clear and descriptive commit messages.
 - Follow the Git flow model (feature branches, merge requests, main/develop branches).
 
+### 10. Testing Guidelines
+
+- Ensure all classes and methods are covered by unit tests.
+- Place tests in a separate `tests/` directory within the corresponding module.
+- Use descriptive test names that clearly indicate the purpose of the test.
+- Mock external dependencies to isolate the functionality being tested.
+
+### 11. Documentation Updates
+
+- Update the wiki to reflect changes in the codebase.
+- Include examples and usage instructions for new or modified classes and methods.
+- Ensure consistency in terminology and formatting across all documentation.
+
 Adhering to these guidelines will ensure code clarity, maintainability, and collaborative efficiency across your team and automated systems.
 

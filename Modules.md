@@ -84,3 +84,8 @@ Prompt weighting allows users to emphasize or de-emphasize specific parts of a p
 
 #### Prompt bridge
 The prompt bridge feature connects multiple prompts, allowing users to combine ideas and generate complex, multi-faceted images.
+
+# 🖼️ Image Processing
+
+## Filters
+AI Runner includes a comprehensive set of image filters for enhancing and transforming images. These filters range from basic adjustments to complex effects. See the [Filters documentation](Filters.md) for detailed information on available filters and their usage.

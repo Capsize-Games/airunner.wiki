@@ -3,3 +3,11 @@
 AI Runner is a desktop application written in python with Pyside6. It can be packaged with Pyinstaller for both Linux and Windows, run from source, or used as a library with your own applications. When used as a package, AI Runner does not rely on any additional requirements such as python or Torch to run.
 
 This wiki contains detailed installation and usage information about AI Runner.
+
+## Key Features
+
+- [Image Filters](Filters.md) - Apply various image filters and effects
+- [Stable Diffusion](Stable-Diffusion.md) - Generate and manipulate images
+- [Text-to-Speech](Text‐to‐Speech.md) - Convert text to natural-sounding speech
+- [Modules](Modules.md) - Overview of all available modules
+- [Settings](Settings.md) - Configure AI Runner to your needs

@@ -86,7 +86,7 @@ Templates (`.ui` files) are stored in the `templates` directories within `widget
 
 **Example:**
 ```
-airunner/src/airunner
+airunner/src/airunner/gui
 ├── widgets
 │   ├── llm
 │   │   ├── templates

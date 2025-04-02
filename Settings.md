@@ -214,10 +214,9 @@ These values define default colors and theme names.
 
 ### OpenVoice settings
 
-**`AIRUNNER_TTS_MODEL_TYPE`**
-- **Default:** `None`
-- **Description:** Set to `"openvoice"` to try experimental OpenVoice text-to-speech support
-
+**`AIRUNNER_ENABLE_OPEN_VOICE`**
+- **Default:** `"0"`
+- **Description:** Set to `"1"` to try experimental OpenVoice text-to-speech support
 
 **`AIRUNNER_TTS_SPEAKER_RECORDING_PATH=`**
 - **Default:** `""`

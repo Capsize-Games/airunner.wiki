@@ -43,15 +43,40 @@ python -m unittest src/airunner/tests/test_file.py
 ```
 
 ### Code Style
+- Use spaces for indentation
 - Follow PEP 8 guidelines for Python code.
 - Use `black` for code formatting:
   ```bash
   black .
   ```
-- Check for linting issues with `flake8`:
+  - Check for linting issues with `flake8`: **Note:** This one is optional, but recommended.
   ```bash
   flake8 src/airunner
   ```
+
+### Editor Configuration
+
+If you're using VSCode add this to the settings:
+
+```json
+{
+   "black-formatter.args": ["--line-length", "79"],
+   "[python]": {
+        "editor.defaultFormatter": "ms-python.black-formatter",
+        "editor.formatOnSave": true,
+        "editor.rulers": [
+          {
+            "column": 72,
+            "color": "#222"
+          },
+          {
+            "column": 79,
+            "color": "#888"
+          },
+      ]
+    }
+}
+```
 
 ### Contributing
 - Fork the repository and create a feature branch.

@@ -66,12 +66,12 @@ pip install airunner[linux]
 AI Runner provides optional extras that allow you to install only the necessary dependencies based on your use case. You can install these selectively using:
 
 ```bash
-pip install airunner[gui,linux,dev,art,llm,tts]
+pip install airunner[gui,linux,art,llm,llm_weather,tts]
 ```
 
-For development, you can install AI Runner with editable mode:
+For development, you can install AI Runner with editable mode and the dev requirements:
 ```bash
-pip install -e .[gui,linux,dev,art,llm,tts]
+pip install -e .[gui,linux,dev,art,llm,llm_weather,tts]
 ```
 
 **Available Extras:**

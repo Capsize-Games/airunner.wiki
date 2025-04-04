@@ -24,6 +24,23 @@ AI Runner can be installed and used for development in two ways: via PyPi or fro
 
 ---
 
+## Install CUDA and cuDNN
+
+### Prerequisites
+
+1. [Download CUDA 12.5.1 from NVIDIA](https://developer.nvidia.com/cuda-12-5-1-download-archive)
+2. [Download and install cuDNN 9](https://developer.nvidia.com/rdp/cudnn-download)
+3. Set up your environment variables:
+
+```bash
+# CUDA & cuDNN - system-level config
+export CUDA_HOME=/usr/local/cuda
+export PATH=$CUDA_HOME/bin:$PATH
+export LD_LIBRARY_PATH=$VIRTUAL_ENV/lib/python3.10/site-packages/PySide6/Qt/lib:/usr/lib/x86_64-linux-gnu:$CUDA_HOME/lib64:$CUDA_HOME/extras/CUPTI/lib64
+```
+
+---
+
 ### 🎧 PyPi Installation
 
 #### Setting Up a Virtual Environment (Recommended)

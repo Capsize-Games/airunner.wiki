@@ -114,6 +114,8 @@ airunner --clear-window-settings --print-llm-system-prompt
 
 ### 🛠️ Source Installation
 
+First [install prerequiites](https://github.com/Capsize-Games/airunner/wiki/Installation-instructions#install-prerequisites)
+
 Clone and checkout the latest version of AI Runner:
 ```bash
 git clone -b develop https://github.com/Capsize-Games/airunner.git

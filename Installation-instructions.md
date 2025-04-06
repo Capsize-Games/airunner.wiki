@@ -1,4 +1,43 @@
-## 💽 Installation
+# 💽 Installation
+
+## 🐋 Docker
+
+This is the fastest and recommended way to run AI Runner locally.
+
+1. [First install the NVIDIA Container Toolkit for Docker](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) and make sure you [don't forget the Configuring Docker section](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#configuring-docker). This step is crucial as it allows Docker to utilize the GPU on your host machine.
+2. Clone this repo then run setup.sh - this will allow you to run AI Runner scripts locally.
+
+```bash
+git clone https://github.com/Capsize-Games/airunner.git
+cd airunner
+sh src/airunner/bin/setup.sh 
+```
+
+You will be presented with several options
+
+```bash
+1) Setup xhost for Docker                       3) Install AI Runner locally (not recommended)
+2) Install AI Runner scripts                    4) Quit
+```
+
+3. Choose option 1
+4. Choose option 2
+5. Choose the "Quit" option.
+6. Start AI Runner with the command `airunner-docker airunner`
+
+
+### Docker commands
+
+`airunner-docker` will run a wrapper script found at `src/airunner/bin/docker.sh` which will run the AI Runner Docker container and use any arguments you pass to it.
+
+- `airunner-docker airunner` - Run AI Runner
+- `airunner-docker down` - Stop and remove the container
+- `airunner-docker build` - Build the container
+- `airunner-docker` - Enter the container shell
+
+## Archived instructions
+
+***The following instructions are outdated. The preferred method of using AI Runner locally is via Docker. However, if you want to use AI Runner as a library or don't want to use Docker, you will be able to gain valuable insights from the following instructions.***
 
 ### 🛠 Using Python 3.10 on Ubuntu 24.04
 

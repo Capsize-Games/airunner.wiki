@@ -25,6 +25,29 @@ You will be presented with several options
 5. Choose the "Quit" option.
 6. Start AI Runner with the command `airunner-docker airunner`
 
+### Common issues
+
+xhost is required in order to run the GUI. If you are using a remote server, you may need to run `xhost +` on your local machine to allow access to the display.
+
+Here are some potential fixes for common issues:
+
+- If your GUI app inside Docker isn't showing up, make sure you're allowing local Docker containers to access your display with `xhost +local:docker`. This is safer than using `xhost +`, which allows all hosts.
+
+- The container needs to know which display to use. Make sure you're passing the display environment variable using `-e DISPLAY=$DISPLAY` in your `docker run` command.
+
+- Docker containers also need access to the X11 socket. Mount it with `-v /tmp/.X11-unix:/tmp/.X11-unix` so the container can communicate with your host's X server.
+
+- If GUI apps still can't connect, try running the container with `--net=host`. This lets the container use the host network stack, which sometimes resolves display routing issues.
+
+- Missing GUI libraries inside the container can cause silent failures. You can test basic X11 functionality by installing tools like `x11-apps` using `apt-get update && apt-get install -y x11-apps`.
+
+- If nothing seems to work and you're just testing locally, try running the container with `--privileged`. This isn't recommended long-term but can help rule out permission-related problems.
+
+- Ubuntu may default to Wayland instead of X11, which can break X11-based Docker GUIs. Check your session with `echo $XDG_SESSION_TYPE`. If it returns `wayland`, log out and choose an X11 session.
+
+- Some Qt-based apps crash due to shared memory issues. If that happens, add `-e QT_X11_NO_MITSHM=1` to your `docker run` command to disable MIT-SHM.
+
+
 
 ### Docker commands
 

@@ -82,3 +82,20 @@ If you're using VSCode add this to the settings:
 - Fork the repository and create a feature branch.
 - Ensure all tests pass before submitting a pull request.
 - Include detailed commit messages and documentation for new features.
+
+---
+
+## Docker container maintenance
+
+If you make changes to the build files, be sure to test them locally before doing a PR. For this you can use the `act` tool to run the GitHub actions locally.
+
+- [Install act](https://lindevs.com/install-act-on-ubuntu/)
+- Create a github personal access token
+- Add the personal access token to a `.secrets` file in the root of the project. The file should look like this:
+  ```bash
+  CR_PAT=ghp_xxxxxxxx1234567890abcdefg
+  ```
+- Run the build action locally:
+  ```bash
+  act push --secret-file .secrets --verbose
+  ```

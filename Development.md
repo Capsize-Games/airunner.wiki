@@ -10,6 +10,19 @@
 
 ## Development Guidelines
 
+### AI development tools
+
+_**The use of AI tools to develop AI Runner is encouraged. **_
+
+Here are some recommendations and guidelines.
+
+* Try to keep full agent development limited to things like widgets, tests, styles
+* Point your agent at existing widgets, tell your agent to use that as a reference while creating a new widget and provide detailed instructions
+* Do some manual testing to ensure everything works as expected
+* Your code must still be formatted correctly and follow other expected development standards
+* Agents tend to fail on large features that span multiple modules - although code assistants will be helpful while editing things like the model manager classes, agents will struggle.
+* [Join the Discord server](https://discord.gg/PUVDDCJ7gz) and share some of the things you create and the prompts and techniques you used to create them
+
 ### Setting Up the Environment
 1. Clone the repository:
    ```bash

@@ -12,7 +12,7 @@
 
 ### AI development tools
 
-_**The use of AI tools to develop AI Runner is encouraged. **_
+_**The use of AI tools to develop AI Runner is encouraged.**_
 
 Here are some recommendations and guidelines.
 

@@ -21,6 +21,7 @@ Here are some recommendations and guidelines.
 * Do some manual testing to ensure everything works as expected
 * Your code must still be formatted correctly and follow other expected development standards
 * Agents tend to fail on large features that span multiple modules - although code assistants will be helpful while editing things like the model manager classes, agents will struggle.
+* AI Runner cannot as of yet program itself, but this would be an interesting area to explore.
 * [Join the Discord server](https://discord.gg/PUVDDCJ7gz) and share some of the things you create and the prompts and techniques you used to create them
 
 ### Setting Up the Environment

@@ -135,6 +135,13 @@ If your card uses Blackwell architecture (50xx cards) install the nightly versio
 pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128
 ```
 
+These versions are working for me
+
+- torch                                   2.8.0.dev20250419+cu128
+- torchao                                 0.11.0.dev20250420+cu126
+- torchaudio                              2.6.0.dev20250419+cu128
+- torchvision                             0.22.0.dev20250419+cu128
+
 #### Install AI Runner
 
 **Windows:**

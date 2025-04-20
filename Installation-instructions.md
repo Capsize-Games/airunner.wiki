@@ -129,6 +129,12 @@ Before installing AI Runner, install the required PyTorch packages:
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu126
 ```
 
+If your card uses Blackwell architecture (50xx cards) install the nightly version of PyTorch with CUDA 12.8 support:
+
+```bash
+pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128
+```
+
 #### Install AI Runner
 
 **Windows:**
@@ -138,7 +144,7 @@ pip install airunner
 
 **Linux:**
 ```bash
-pip install airunner[linux]
+pip install airunner[all_dev]
 ```
 
 #### Selective Installation
@@ -195,13 +201,13 @@ airunner --clear-window-settings --print-llm-system-prompt
 
 First [install prerequiites](https://github.com/Capsize-Games/airunner/wiki/Installation-instructions#install-prerequisites)
 
-Clone and checkout the latest version of AI Runner:
+#### 1. Clone and checkout the latest version of AI Runner:
 ```bash
 git clone -b develop https://github.com/Capsize-Games/airunner.git
 cd airunner
 ```
 
-#### Install Dependencies
+#### 2. Install Dependencies
 
 **Windows:**
 ```bash
@@ -213,14 +219,14 @@ pip install -e .
 pip install -e .[linux]
 ```
 
-#### Upgrade `timm`
-The [[[[controlnet-aux](https://github.com/huggingface/controlnet_aux)]([https://github.com/huggingface/controlnet_aux)](](https://github.com/huggingface/controlnet_aux)%5D()https://github.com/huggingface/controlnet_aux)](https://github.com/huggingface/controlnet_aux) package requires an older version of `timm`, so manually upgrading is necessary. The following error after upgrading can be safely ignored.
+#### 3. Upgrade `timm`
+The [controlnet-aux](https://github.com/huggingface/controlnet_aux) package requires an older version of `timm`, so manually upgrading is necessary. The following error after upgrading can be safely ignored.
 
 ```bash
 pip install --upgrade timm==1.0.15
 ```
 
-#### Run AI Runner from Source
+#### 4. Run AI Runner from Source
 ```bash
 cd src/airunner
 python main.py
@@ -230,7 +236,7 @@ python main.py
 
 ## 🐳 Docker Installation
 
-Current builds of AI Runner are compiled using PyInstaller within Docker. [[[[See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)]([https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)%5D()https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
+Current builds of AI Runner are compiled using PyInstaller within Docker. [See container registry.](https://github.com/Capsize-Games/airunner/pkgs/container/airunner%2Fairunner)
 
 ### 🐧 Linux Docker Installation
 

@@ -132,7 +132,7 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 If your card uses Blackwell architecture (50xx cards) install the nightly version of PyTorch with CUDA 12.8 support:
 
 ```bash
-pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
 ```
 
 These versions are working for me

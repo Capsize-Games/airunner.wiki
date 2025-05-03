@@ -131,6 +131,12 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 
 If your card uses Blackwell architecture (50xx cards) install the nightly version of PyTorch with CUDA 12.8 support:
 
+**Windows**
+```bash
+pip install torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cu128
+```
+
+**Linux**
 ```bash
 pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
 ```
@@ -139,12 +145,13 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 
 **Windows:**
 ```bash
-pip install airunner
+pip install airunner[windows]
 ```
 
 **Linux:**
 ```bash
 pip install airunner[all_dev]
+pip install -U timm
 ```
 
 #### Selective Installation

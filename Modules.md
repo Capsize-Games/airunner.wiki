@@ -56,6 +56,7 @@ In order to use this experimental voice feature, follow these steps ([see OpenVo
    ```
 7. Change back to airunner root directory `cd ../../`
 8. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)
+
    **Linux**
    ```bash
    pip install -e .[all_dev]

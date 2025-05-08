@@ -44,7 +44,12 @@ SpeechT5 is a more advanced text-to-speech model that offers high-quality voice 
 In order to use this experimental voice feature, follow these steps ([see OpenVoice usage guide for more details](https://github.com/myshell-ai/OpenVoice/blob/main/docs/USAGE.md))
 
 1. Obtain a voice recording and store it as an MP3 file
-2. [Set environment variables](https://github.com/Capsize-Games/airunner/wiki/Settings#openvoice-settings)
+2. Set environment variables. Add these to `.env` in your `airunner` root directory:
+   ```plaintext
+   AIRUNNER_ENABLE_OPEN_VOICE=1
+   AIRUNNER_TTS_SPEAKER_RECORDING_PATH=some_file.mp3  # change to absolute path to your MP3 file from step 1
+   ```
+   
 3. Change into the src/airunner directory `cd src/airunner`
 4. Clone openvoice `git clone https://github.com/myshell-ai/OpenVoice.git`
 5. Change into openvoice directory `cd OpenVoice`

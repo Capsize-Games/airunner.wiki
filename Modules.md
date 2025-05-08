@@ -73,6 +73,8 @@ In order to use this experimental voice feature, follow these steps ([see OpenVo
    ├── checkpoints
    └── checkpoints_v2
    ```
+![image](https://github.com/user-attachments/assets/e3fb03d8-80ae-4782-abdc-a6139afcc998)
+
 
 # 💬➡️📃 Speech-to-Text
 

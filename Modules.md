@@ -66,7 +66,7 @@ In order to use this experimental voice feature, follow these steps ([see OpenVo
    pip install -e .[windows]
    pip install -U timm
    ```
-9. [Download V1](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip) and [V2](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip) checkpoints and unzip
+9. Download [V1](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip) and [V2](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip) checkpoints and unzip
 10. Place checkpoints in your `airunner` folder
    ```plaintext
    ~/airunner/text/models/tts/openvoice/

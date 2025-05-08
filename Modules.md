@@ -45,15 +45,34 @@ In order to use this experimental voice feature, follow these steps
 
 1. Obtain a voice recording and store it as an MP3 file
 2. [Set environment variables](https://github.com/Capsize-Games/airunner/wiki/Settings#openvoice-settings)
-3. Follow OpenVoice [installation instructions](https://github.com/myshell-ai/OpenVoice/blob/main/docs/USAGE.md#openvoice-v2) (including for v2)
-
-Checkpoints must go in your `airunner` folder
-
-```plaintext
-~/airunner/text/models/tts/openvoice/
-├── checkpoints
-└── checkpoints_v2
-```
+3. Change into the src/airunner directory `cd src/airunner`
+4. Clone openvoice `git clone https://github.com/myshell-ai/OpenVoice.git`
+5. Change into openvoice directory `cd OpenVoice`
+6. Install OpenVoice 2 requirements 
+   ```bash
+   pip install -e .
+   pip install git+https://github.com/myshell-ai/MeloTTS.git
+   python -m unidic download
+   ```
+7. Change back to airunner root directory `cd ../../`
+8. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)
+   **Linux**
+   ```bash
+   pip install -e .[all_dev]
+   pip install -U timm
+   ```
+   **Windows**
+   ```bash
+   pip install -e .[windows]
+   pip install -U timm
+   ```
+9. [Download checkpoints](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip) and unzip
+10. Place checkpoints in your `airunner` folder
+   ```plaintext
+   ~/airunner/text/models/tts/openvoice/
+   ├── checkpoints
+   └── checkpoints_v2
+   ```
 
 # 💬➡️📃 Speech-to-Text
 

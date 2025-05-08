@@ -59,7 +59,7 @@ In order to use this experimental voice feature, follow these steps ([see OpenVo
    pip install git+https://github.com/myshell-ai/MeloTTS.git
    python -m unidic download
    ```
-7. Change back to airunner root directory `cd ../../`
+7. Change back to airunner root directory `cd ../../../`
 8. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)
 
    **Linux**

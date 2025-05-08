@@ -41,7 +41,7 @@ SpeechT5 is a more advanced text-to-speech model that offers high-quality voice 
 ### OpenVoice
 [OpenVoice](https://github.com/myshell-ai/OpenVoice) is an opensource voice cloning and text-to-speech inference library that matches or exceeds similar state-of-the-art models.
 
-In order to use this experimental voice feature, follow these steps
+In order to use this experimental voice feature, follow these steps ([see OpenVoice usage guide for more details](https://github.com/myshell-ai/OpenVoice/blob/main/docs/USAGE.md))
 
 1. Obtain a voice recording and store it as an MP3 file
 2. [Set environment variables](https://github.com/Capsize-Games/airunner/wiki/Settings#openvoice-settings)

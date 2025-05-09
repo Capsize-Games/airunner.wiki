@@ -68,16 +68,14 @@ The instructions will assume the following directory structure. *You should only
    ```
 1. Install OpenVoice 2 requirements 
    ```bash
-   cd ~/Projects/OpenVoice
-   pip install -e .
+   pip install git+https://github.com/myshell-ai/OpenVoice.git
    pip install git+https://github.com/myshell-ai/MeloTTS.git
    python -m unidic download
    ```
 1. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)
    **Linux**
    ```bash
-   cd ~/Projects/airunner
-   pip install -e .[all_dev]
+   pip install -e ~/Projects/airunner[all_dev]
    pip install -U timm
    ```
 1. Download [V1](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip) and [V2](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip) checkpoints and unzip

@@ -60,14 +60,9 @@ The instructions will assume the following directory structure. *You should only
    AIRUNNER_ENABLE_OPEN_VOICE=1
    AIRUNNER_TTS_SPEAKER_RECORDING_PATH=some_file.mp3  # change to absolute path to your MP3 file from step 1
    ```
-   
-1. Clone openvoice to your projects directory 
-   ```bash
-   source ~/Projects/venv/bin/activate
-   git clone https://github.com/myshell-ai/OpenVoice.git ~/Projects/OpenVoice
-   ```
 1. Install OpenVoice 2 requirements 
    ```bash
+   source ~/Projects/venv/bin/activate
    pip install git+https://github.com/myshell-ai/OpenVoice.git
    pip install git+https://github.com/myshell-ai/MeloTTS.git
    python -m unidic download

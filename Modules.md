@@ -61,25 +61,23 @@ The instructions will assume the following directory structure. *You should only
    AIRUNNER_TTS_SPEAKER_RECORDING_PATH=some_file.mp3  # change to absolute path to your MP3 file from step 1
    ```
    
-1. Clone openvoice to your projects directory `git clone https://github.com/myshell-ai/OpenVoice.git`
-1. Change into openvoice directory `cd OpenVoice`
-1. Ensure you have your Python `venv` activated
+1. Clone openvoice to your projects directory 
+   ```bash
+   source ~/Projects/venv/bin/activate
+   git clone https://github.com/myshell-ai/OpenVoice.git ~/Projects/OpenVoice
+   ```
 1. Install OpenVoice 2 requirements 
    ```bash
+   cd ~/Projects/OpenVoice
    pip install -e .
    pip install git+https://github.com/myshell-ai/MeloTTS.git
    python -m unidic download
    ```
-1. Change back to airunner root directory `cd ../../../`
 1. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)
    **Linux**
    ```bash
+   cd ~/Projects/airunner
    pip install -e .[all_dev]
-   pip install -U timm
-   ```
-   **Windows**
-   ```bash
-   pip install -e .[windows]
    pip install -U timm
    ```
 1. Download [V1](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip) and [V2](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip) checkpoints and unzip

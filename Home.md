@@ -10,5 +10,5 @@ This wiki contains detailed installation and usage information about AI Runner.
 - [Image Filters](Filters.md) - Apply various image filters and effects
 - [Stable Diffusion](Stable-Diffusion.md) - Generate and manipulate images
 - [Text-to-Speech](Text‐to‐Speech.md) - Convert text to natural-sounding speech
-- [Modules](Modules.md) - Overview of all available modules
+- [Modules](https://github.com/Capsize-Games/airunner/wiki/Modules) - Overview of all available modules
 - [Settings](Settings.md) - Configure AI Runner to your needs

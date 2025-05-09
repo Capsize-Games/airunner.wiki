@@ -44,24 +44,23 @@ SpeechT5 is a more advanced text-to-speech model that offers high-quality voice 
 In order to use this experimental voice feature, follow these steps ([see OpenVoice usage guide for more details](https://github.com/myshell-ai/OpenVoice/blob/main/docs/USAGE.md))
 
 1. Obtain a voice recording and store it as an MP3 file (record your own or [take one from here for now](https://research.myshell.ai/open-voice))
-2. Set environment variables. Add these to `.env` in your `airunner` root directory:
+1. Set environment variables. Add these to `.env` in your `airunner` root directory:
    ```plaintext
    AIRUNNER_ENABLE_OPEN_VOICE=1
    AIRUNNER_TTS_SPEAKER_RECORDING_PATH=some_file.mp3  # change to absolute path to your MP3 file from step 1
    ```
    
-3. Change into the src/airunner directory `cd src/airunner`
-4. Clone openvoice `git clone https://github.com/myshell-ai/OpenVoice.git`
-5. Change into openvoice directory `cd OpenVoice`
-6. Install OpenVoice 2 requirements 
+1. Clone openvoice to your projects directory `git clone https://github.com/myshell-ai/OpenVoice.git`
+1. Change into openvoice directory `cd OpenVoice`
+1. Ensure you have your Python `venv` activated
+1. Install OpenVoice 2 requirements 
    ```bash
    pip install -e .
    pip install git+https://github.com/myshell-ai/MeloTTS.git
    python -m unidic download
    ```
-7. Change back to airunner root directory `cd ../../../`
-8. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)
-
+1. Change back to airunner root directory `cd ../../../`
+1. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)
    **Linux**
    ```bash
    pip install -e .[all_dev]
@@ -72,8 +71,8 @@ In order to use this experimental voice feature, follow these steps ([see OpenVo
    pip install -e .[windows]
    pip install -U timm
    ```
-9. Download [V1](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip) and [V2](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip) checkpoints and unzip
-10. Place checkpoints in your `airunner` folder
+1. Download [V1](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip) and [V2](https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip) checkpoints and unzip
+1. Place checkpoints in your `airunner` folder
    ```plaintext
    ~/airunner/text/models/tts/openvoice/
    ├── checkpoints

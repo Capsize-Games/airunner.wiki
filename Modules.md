@@ -56,16 +56,15 @@ The instructions will assume the following directory structure. *You should only
 
 1. Obtain a voice recording and store it as an MP3 file (record your own or [take one from here for now](https://research.myshell.ai/open-voice))
 1. Install OpenVoice 2 requirements 
-   ```bash
-   python -m unidic download && \
-   mkdir -p ~/.local/share/airunner/text/models/tts/openvoice && \
-   wget https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip && \
-   unzip checkpoints_1226.zip -d ~/.local/share/airunner/text/models/tts/openvoice && \
-   rm checkpoints_1226.zip && \
-   wget https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip && \
-   unzip checkpoints_v2_0417.zip -d ~/.local/share/airunner/text/models/tts/openvoice && \
-   rm checkpoints_v2_0417.zip
-   ```
+   - `python -m unidic download && \`
+   - `mkdir -p ~/.local/share/airunner/text/models/tts/openvoice && \`
+   - `wget https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_1226.zip && \`
+   - `unzip checkpoints_1226.zip -d ~/.local/share/airunner/text/models/tts/openvoice && \`
+   - `rm checkpoints_1226.zip && \`
+   - `wget https://myshell-public-repo-host.s3.amazonaws.com/openvoice/checkpoints_v2_0417.zip && \`
+   - `unzip checkpoints_v2_0417.zip -d ~/.local/share/airunner/text/models/tts/openvoice && \`
+   - `rm checkpoints_v2_0417.zip`
+
 ![image](https://github.com/user-attachments/assets/e3fb03d8-80ae-4782-abdc-a6139afcc998)
 
 

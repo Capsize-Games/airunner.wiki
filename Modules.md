@@ -63,8 +63,8 @@ The instructions will assume the following directory structure. *You should only
 1. Install OpenVoice 2 requirements 
    ```bash
    source ~/Projects/venv/bin/activate
-   pip install git+https://github.com/myshell-ai/OpenVoice.git
-   pip install git+https://github.com/myshell-ai/MeloTTS.git
+   pip install git+https://github.com/Capsize-Games/OpenVoice.git
+   pip install git+https://github.com/Capsize-Games/MeloTTS.git
    python -m unidic download
    ```
 1. Install airunner requirements again (OpenVoice overwrites some things we needed, this fixes it)

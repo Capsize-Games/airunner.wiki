@@ -2,10 +2,6 @@
 
 ## 🐳 Docker
 
-**Recommended for most developers**—it avoids Python environment headaches and streamlines GPU access.
-
-**Note:** 
-
 AI Runner's Docker setup uses Wayland by default for optimal performance and compatibility with modern Linux desktop environments. This means you will need wayland support on your host system.
 
 1. **Install NVIDIA Container Toolkit**  

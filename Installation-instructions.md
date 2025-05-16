@@ -156,30 +156,7 @@ By default, AI Runner only connects to the internet to download models and to ge
 
 Services used for this are openstreetmap.org for the latitude and longitude data, and open-meteo.com for the weather data. Both of these services are free to use and do not require an API key. If you do not enter a zipcode or use the weather-based chatbot prompt, these services are not used.
 
-#### Selective Installation
-AI Runner provides optional extras that allow you to install only the necessary dependencies based on your use case. You can install these selectively using:
-
-```bash
-pip install airunner[gui,linux,art,llm,llm_weather,tts]
-```
-
-For development, you can install AI Runner with editable mode and the dev requirements:
-```bash
-pip install -e .[gui,linux,dev,art,llm,llm_weather,tts]
-```
-
-**Available Extras:**
-- `gui` - Installs PySide6 for the graphical user interface
-- `linux` - Installs Linux-specific dependencies like `faiss-gpu` and `tensorrt`
-- `dev` - Installs development tools like `pytest` and `python-dotenv`
-- `art` - Installs dependencies for Stable Diffusion and image generation
-- `llm` - Installs dependencies for language models and AI processing
-- `llm_weather` - Installs dependencies for weather API (used with LLM requests in handler if enabled).
-- `tts` - Installs text-to-speech dependencies
-
-If you plan to run AI Runner as an application, install all of the extras.
-
-#### Run AI Runner
+### Run AI Runner
 ```bash
 airunner
 ```

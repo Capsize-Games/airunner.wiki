@@ -1,8 +1,6 @@
 # 💽 Installation
 
-## 💾 Installation Quick Start
-
-### 🐳 Docker
+## 🐳 Docker
 
 **Recommended for most developers**—it avoids Python environment headaches and streamlines GPU access.
 
@@ -19,7 +17,7 @@ AI Runner's Docker setup uses Wayland by default for optimal performance and com
    ./src/airunner/bin/docker.sh airunner
    ```
 
-#### Custom docker compose file
+### Custom docker compose file
 
 Docker compose allows you to customize the container environment.
 
@@ -36,7 +34,7 @@ services:
 
 ---
 
-### 🖥️ Ubuntu (including Windows WSL 2)
+## 🖥️ Ubuntu (including Windows WSL 2)
 
 Choose this if you want to run AI Runner natively on your machine without Docker.
 
@@ -155,8 +153,3 @@ AI Runner, like all local AI tools, uses code and models from third-party librar
 By default, AI Runner only connects to the internet to download models and to get latitude and longitude data should you decide to enter a zipcode. That data is stored on your local machine and is not sent to any third-party services. The latitude and longitude data is used to get the weather data for the weather-based chatbot prompt.
 
 Services used for this are openstreetmap.org for the latitude and longitude data, and open-meteo.com for the weather data. Both of these services are free to use and do not require an API key. If you do not enter a zipcode or use the weather-based chatbot prompt, these services are not used.
-
-### Run AI Runner
-```bash
-airunner
-```

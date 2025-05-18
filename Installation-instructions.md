@@ -1,19 +1,40 @@
 # 💽 Installation
 
+There are several ways to use AI Runner
+
+- **Compiled** - This allows non-technical users to work with AI Runner, but distribution is currently on pause.
+- **Docker** - This allows you to keep all installation options confined to a container but you'll need to understand how to use Docker commands, enable virtualization on your CPU in the BIOS and grasp the concept of virtual machines / containers.
+- **PyPi** - Install with pip and use with `airunner` from the command line, or create your own python apps with the airunner library.
+- **Bare metal** - This is for advanced users who know what they're doing.
+- ****
+
 ## 🐳 Docker
 
 AI Runner uses Wayland by default for optimal performance and compatibility with modern Linux desktop environments. This means you will need Wayland support on your host system.
 
 1. **Install NVIDIA Container Toolkit**  
    Follow the [official guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html) to enable GPU passthrough for Docker.
-2. **Clone AI Runner**
-   ```bash
-   git clone https://github.com/Capsize-Games/airunner.git
-   cd airunner
-   ./src/airunner/bin/docker.sh airunner
-   ```
+2. **Choose version**
+   - *Runtime* - For users who just want to use AI Runner as-is
+   - *Development* - For users who want to modify AI Runner
 
-### Custom docker compose file
+### Runtime
+
+Run this command in terminal on Ubuntu (WSL2 on Windows)
+```bash
+docker run --gpus all -it --rm -v ~/.local/share/airunner:/home/appuser/.local/share/airunner --network=host ghcr.io/capsize-games/airunner/airunner:linux_build_runtime
+```
+
+### Development
+
+Run this command in terminal on Ubuntu (WSL2 on Windows)
+```bash
+git clone https://github.com/Capsize-Games/airunner.git
+cd airunner
+./src/airunner/bin/docker.sh airunner
+```
+
+#### Docker compose
 
 Docker compose allows you to customize the container environment.
 
@@ -30,7 +51,35 @@ services:
 
 ---
 
-## 🖥️ Ubuntu (including Windows WSL 2)
+## PyPi on Ubuntu and Windows WSL 2
+
+1. **Install system requirements**
+   ```bash
+   sudo apt update && sudo apt upgrade -y
+   sudo apt install -y make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev wget curl llvm libncurses5-dev libncursesw5-dev xz-utils tk-dev libffi-dev liblzma-dev python3-openssl git nvidia-cuda-toolkit pipewire libportaudio2 libxcb-cursor0 gnupg gpg-agent pinentry-curses espeak xclip cmake qt6-qpa-plugins qt6-wayland qt6-gtk-platformtheme mecab libmecab-dev mecab-ipadic-utf8
+   sudo apt install espeak
+   sudo apt install espeak-ng-espeak
+   ```
+2. **Create `airunner` directory**
+   ```bash
+   sudo mkdir ~/.local/share/airunner
+   sudo chown $USER:$USER ~/.local/share/airunner
+   ```
+3. **Install AI Runner** - **Python 3.13+ required** `pyenv` and `venv` are recommended ([see wiki](https://github.com/Capsize-Games/airunner/wiki/Installation-instructions) for more info)
+   ```bash
+   pip install "typing-extensions==4.13.2"
+   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+   pip install airunner[all_dev]
+   pip install -U timm
+   ```
+4. **Run AI Runner**
+   ```bash
+   airunner
+   ```
+
+---
+
+## 🖥️ Bare metal on Ubuntu and Windows WSL 2
 
 Choose this if you want to run AI Runner natively on your machine without Docker.
 

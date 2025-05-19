@@ -113,3 +113,24 @@ If you make changes to the build files, be sure to test them locally before doin
   ```bash
   act push --secret-file .secrets --verbose
   ```
+
+---
+
+## AI Runner Internationalization (i18n)
+
+AI Runner supports internationalization (i18n) using the Qt framework. The translation files are located in `./src/airunner/translations/`. The main translation file is `english.ts`, which contains the English translations. You can create additional translation files for other languages by using the pyside6-linguist tool.
+
+### Pyside commands for translation
+
+- **Update translation file:**
+    ```bash
+    pyside6-lupdate ./src/airunner/ -ts src/airunner/translations/english.ts
+    ```
+- **Edit translation file:**
+    ```bash
+    pyside6-linguist ./src/airunner/translations/english.ts
+    ```
+- **Generate translation files:**
+    ```bash
+    pyside6-lrelease ./src/airunner/translations/english.ts -qm ./src/airunner/translations/english.qm
+    ```

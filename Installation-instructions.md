@@ -181,6 +181,7 @@ fi
 
 **Optional**
 
+- [Ollama](https://github.com/Capsize-Games/airunner/wiki/Installation-instructions) - required for Ollama LLM capabilities
 - Flash attention 2
 - xformers
 - FramePack

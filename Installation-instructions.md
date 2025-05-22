@@ -51,7 +51,7 @@ services:
 
 ---
 
-## PyPi on Ubuntu and Windows WSL 2
+## 🐍 PyPi on Ubuntu and Windows WSL 2
 
 1. **Install system requirements**
    ```bash
@@ -194,6 +194,6 @@ By default, AI Runner only connects to the internet to download models and to ge
 
 Services used for this are openstreetmap.org for the latitude and longitude data, and open-meteo.com for the weather data. Both of these services are free to use and do not require an API key. If you do not enter a zipcode or use the weather-based chatbot prompt, these services are not used.
 
-## Ollama
+## 🦙 Ollama
 
 AI Runner supports Ollama. [Follow the official quick-start guide](https://ollama.readthedocs.io/en/quickstart/), choose "ollama" in the model dropdown in the LLM settings panel, and enter the name of the model you want to use.

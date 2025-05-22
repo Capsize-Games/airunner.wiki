@@ -51,7 +51,9 @@ services:
 
 ---
 
-## 🐍 PyPi on Ubuntu and Windows WSL 2
+## 🐍 PyPi
+
+**Install AI Runner using `pip` on Ubuntu and Windows WSL 2**
 
 1. **Install system requirements**
    ```bash
@@ -79,7 +81,9 @@ services:
 
 ---
 
-## 🖥️ Non-docker dev environment for Ubuntu and Windows WSL 2
+## 🖥️ Bare metal
+
+**Non-docker development environment for Ubuntu and Windows WSL 2**
 
 Choose this if you want to run AI Runner natively on your machine without Docker.
 

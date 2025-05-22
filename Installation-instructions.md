@@ -79,7 +79,7 @@ services:
 
 ---
 
-## 🖥️ Bare metal on Ubuntu and Windows WSL 2
+## 🖥️ Non-docker dev environment for Ubuntu and Windows WSL 2
 
 Choose this if you want to run AI Runner natively on your machine without Docker.
 

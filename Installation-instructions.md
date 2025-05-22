@@ -193,3 +193,7 @@ AI Runner, like all local AI tools, uses code and models from third-party librar
 By default, AI Runner only connects to the internet to download models and to get latitude and longitude data should you decide to enter a zipcode. That data is stored on your local machine and is not sent to any third-party services. The latitude and longitude data is used to get the weather data for the weather-based chatbot prompt.
 
 Services used for this are openstreetmap.org for the latitude and longitude data, and open-meteo.com for the weather data. Both of these services are free to use and do not require an API key. If you do not enter a zipcode or use the weather-based chatbot prompt, these services are not used.
+
+## Ollama
+
+AI Runner supports Ollama. [Follow the official quick-start guide](https://ollama.readthedocs.io/en/quickstart/), choose "ollama" in the model dropdown in the LLM settings panel, and enter the name of the model you want to use.

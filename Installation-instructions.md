@@ -175,7 +175,7 @@ fi
    ```bash
    pip install "typing-extensions==4.13.2"
    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
-   pip install -e .[all_dev]
+   pip install -e ~/Projects/airunner[all_dev]
    pip install -U timm
    ```
 8. Run app 

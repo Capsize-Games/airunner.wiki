@@ -182,6 +182,10 @@ fi
    pip install -e ~/Projects/airunner[all_dev]
    pip install -U timm
    ```
+7. Run setup wizard and install the models you want
+   ```bash
+   airunner-setup
+   ```
 8. Run app 
    ```bash
    airunner

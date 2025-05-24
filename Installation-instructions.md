@@ -81,7 +81,7 @@ services:
 
 ---
 
-## 🖥️ Bare metal
+## 🖥️ Development installation (Linux and WSL 2 Windows)
 
 **Non-docker development environment for Ubuntu and Windows WSL 2**
 

@@ -104,7 +104,10 @@ These instructions will assume the following directory structure. *You should on
    sudo apt install espeak
    sudo apt install espeak-ng-espeak
    ```
-   If you want to use AI Runner with Ollama: `curl -fsSL https://ollama.com/install.sh | sh`
+   If you want to use AI Runner with Ollama:
+   ```bash
+   curl -fsSL https://ollama.com/install.sh | sh
+   ```
 2. Create airunner directory
    ```bash
    sudo mkdir ~/.local/share/airunner

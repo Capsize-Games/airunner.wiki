@@ -64,7 +64,7 @@ services:
    ```
 2. **Create `airunner` directory**
    ```bash
-   sudo mkdir ~/.local/share/airunner
+   sudo mkdir -p ~/.local/share/airunner
    sudo chown $USER:$USER ~/.local/share/airunner
    ```
 3. **Install AI Runner** - **Python 3.13+ required** `pyenv` and `venv` are recommended ([see wiki](https://github.com/Capsize-Games/airunner/wiki/Installation-instructions) for more info)

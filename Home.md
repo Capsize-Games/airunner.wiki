@@ -5,10 +5,30 @@ AI Runner is a desktop application written in python with Pyside6. It can be pac
 
 This wiki contains detailed installation and usage information about AI Runner.
 
+## Documentation
+
+- **[Installation](Installation-instructions.md)** - Get started with AI Runner
+- **[AI Runner Manual](AI-Runner-Manual.md)** - Complete user guide
+- **[Architecture](Architecture.md)** - System architecture and developer guide
+- **[FAQ](FAQ.md)** - Frequently asked questions
+
 ## Key Features
 
+- [Stable Diffusion](Stable-Diffusion.md) - Generate and manipulate images with SD, SDXL, FLUX
+- [LLM Chat](AI-Runner-Manual.md#llm-chat) - Conversational AI with LangGraph workflows
+- [Fine-Tuning](Fine-Tuning.md) - Customize LLM models to match specific styles and tones
+- [RAG Search](Rag-Search.md) - Teach the AI facts and knowledge through document ingestion
+- [Text-to-Speech](Text‐to‐Speech.md) - Convert text to natural-sounding speech
 - [Image Filters](Filters.md) - Apply various image filters and effects
-- [Stable Diffusion](Stable-Diffusion.md) - Generate and manipulate images
-- [Text-to-Speech](https://github.com/Capsize-Games/airunner/wiki/Modules) - Convert text to natural-sounding speech
-- [Modules](https://github.com/Capsize-Games/airunner/wiki/Modules) - Overview of all available modules
 - [Settings](Settings.md) - Configure AI Runner to your needs
+
+## Developer Resources
+
+- [Architecture](Architecture.md) - System design, components, API services
+- [Development](Development.md) - Development setup and environment
+- [Style Guide](Style-guide.md) - Code style and contribution guidelines
+- [Database](Database.md) - Database schema and migrations
+- [Mesaging System](Mesaging-system.md) - Signal-based communication
+- [Extensions](Extensions.md) - Creating plugins and extensions
+- [Modules](Modules.md) - Component module overview
+- [CI/CD Pipeline](CI-CD-Pipeline.md) - Continuous integration and deployment

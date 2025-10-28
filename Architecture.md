@@ -276,4 +276,5 @@ Extensions can:
 - [Modules.md](Modules.md) - Component module overview
 - [Style-guide.md](Style-guide.md) - Code style and conventions
 - [Fine-Tuning.md](Fine-Tuning.md) - LLM fine-tuning system
-- [Rag-Search.md](Rag-Search.md) - RAG/knowledge system
+- [Knowledge-System.md](Knowledge-System.md) - Long-term memory and fact retention
+- [Rag-Search.md](Rag-Search.md) - Document-based retrieval system

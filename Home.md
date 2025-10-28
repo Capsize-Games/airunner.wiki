@@ -16,6 +16,7 @@ This wiki contains detailed installation and usage information about AI Runner.
 
 - [Stable Diffusion](Stable-Diffusion.md) - Generate and manipulate images with SD, SDXL, FLUX
 - [LLM Chat](AI-Runner-Manual.md#llm-chat) - Conversational AI with LangGraph workflows
+- [Knowledge System](Knowledge-System.md) - Long-term memory and fact retention for the LLM
 - [Fine-Tuning](Fine-Tuning.md) - Customize LLM models to match specific styles and tones
 - [RAG Search](Rag-Search.md) - Teach the AI facts and knowledge through document ingestion
 - [Text-to-Speech](Text‐to‐Speech.md) - Convert text to natural-sounding speech

@@ -2,6 +2,8 @@
 
 AI Runner provides a Retrieval-Augmented Generation (RAG) system that allows you to enhance your AI's responses with knowledge from your own documents.
 
+> **Note**: For long-term memory and fact retention, see the [Knowledge System](Knowledge-System.md) documentation.
+
 ## How RAG Works in AI Runner
 
 AI Runner uses a keyword-based retrieval system to find relevant information in your documents. When you ask a question, the system:
@@ -10,6 +12,15 @@ AI Runner uses a keyword-based retrieval system to find relevant information in 
 2. Searches the index for documents containing those keywords
 3. Retrieves the most relevant passages
 4. Uses those passages to generate a more informed response
+
+## RAG vs Knowledge System
+
+AI Runner provides two complementary systems for enhancing LLM responses:
+
+- **RAG Search** (this page): Retrieves relevant passages from ingested documents (PDFs, text files, etc.) to answer questions based on your document library
+- **[Knowledge System](Knowledge-System.md)**: Stores specific facts learned from conversations in a database for long-term memory and personalization
+
+Use RAG for document-based Q&A and the Knowledge System for remembering user-specific facts and preferences.
 
 ## Performance Optimizations
 

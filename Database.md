@@ -24,13 +24,22 @@ These URLs follow SQLAlchemy's database URL format.
 
 ### Migrations
 - AI Runner uses Alembic for database migrations.
-- To generate migrations, navigate to the `src/airunner` directory and run:
+- **CRITICAL:** Always use `-c src/airunner/alembic.ini` flag to specify the config file path.
+- To generate migrations, use the `airunner-generate-migration` command or run alembic directly:
   ```bash
-  alembic revision --autogenerate -m "Migration message"
+  # Recommended: Use the CLI tool
+  airunner-generate-migration "Migration message"
+  
+  # Or run alembic directly from project root
+  alembic -c src/airunner/alembic.ini revision --autogenerate -m "Migration message"
   ```
 - Apply migrations manually with:
   ```bash
-  alembic upgrade head
+  alembic -c src/airunner/alembic.ini upgrade head
+  ```
+- Downgrade one revision:
+  ```bash
+  alembic -c src/airunner/alembic.ini downgrade -1
   ```
 
 ## Models
@@ -50,13 +59,19 @@ When modifying models, database migrations must be generated and applied.
 
 AI Runner uses Alembic to manage migrations.
 
-To generate migrations with the autogenerate flag, navigate to the src/airunner directory, where the alembic.ini file is located.
+**CRITICAL:** Always use `-c src/airunner/alembic.ini` flag when running alembic commands.
+
+To generate migrations with the autogenerate flag, you can use the CLI tool or run alembic directly from the project root:
 
 **Example:**
 
 ```bash
-cd src/airunner
-alembic revision --autogenerate -m "Add use_grid_image_as_input and lock_input_image to OutpaintSettings"
+# Recommended: Use the CLI tool
+airunner-generate-migration "Add use_grid_image_as_input and lock_input_image to OutpaintSettings"
+
+# Or run alembic directly from project root
+cd /path/to/airunner  # Go to project root
+alembic -c src/airunner/alembic.ini revision --autogenerate -m "Add use_grid_image_as_input and lock_input_image to OutpaintSettings"
 ```
 
 The generated migration will include upgrade and downgrade functions reflecting the changes in your models. However, manual edits may be required to add database inspections and exception handling. Refer to existing migrations for best practices.
@@ -105,7 +120,11 @@ def downgrade() -> None:
 When running airunner, migrations will be applied automatically. You can also run them manually:
 
 ```bash
-alembic upgrade head
+# From project root
+alembic -c src/airunner/alembic.ini upgrade head
+
+# Downgrade one revision
+alembic -c src/airunner/alembic.ini downgrade -1
 ```
 
 For more details on Alembic commands, see [Alembic's documentation.](https://alembic.sqlalchemy.org/)

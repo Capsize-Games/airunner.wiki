@@ -14,8 +14,9 @@ This wiki contains detailed installation and usage information about AI Runner.
 
 ## Key Features
 
-- [Stable Diffusion](Stable-Diffusion.md) - Generate and manipulate images with SD, SDXL, FLUX
+- [Stable Diffusion](Stable-Diffusion.md) - Generate and manipulate images with SD 1.5, SDXL, and FLUX
 - [LLM Chat](AI-Runner-Manual.md#llm-chat) - Conversational AI with LangGraph workflows
+- [Mode-Based Architecture](Mode-Based-Architecture.md) - **NEW!** Intelligent routing to specialized AI agents
 - [Knowledge System](Knowledge-System.md) - Long-term memory and fact retention for the LLM
 - [Fine-Tuning](Fine-Tuning.md) - Customize LLM models to match specific styles and tones
 - [RAG Search](Rag-Search.md) - Teach the AI facts and knowledge through document ingestion
@@ -26,6 +27,10 @@ This wiki contains detailed installation and usage information about AI Runner.
 ## Developer Resources
 
 - [Architecture](Architecture.md) - System design, components, API services
+- [Mode-Based Architecture](Mode-Based-Architecture.md) - Intelligent agent routing system (**NEW!**)
+  - [Quick Start Guide](Mode-Based-Architecture-Quick-Start.md) - Get started in 5 minutes
+  - [Usage Examples](Mode-Based-Architecture-Examples.md) - Detailed examples and patterns
+- [Evaluation & Testing](Evaluation-Testing-Strategy.md) - Testing strategy and trajectory evaluation
 - [Development](Development.md) - Development setup and environment
 - [Style Guide](Style-guide.md) - Code style and contribution guidelines
 - [Database](Database.md) - Database schema and migrations

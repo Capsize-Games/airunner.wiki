@@ -81,6 +81,7 @@ Weather integration allows chatbots to provide weather-based responses. Enable t
 
 - Stable Diffusion 1.5
 - SDXL / SDXL Turbo / SDXL Lightning
+- FLUX.1-dev / FLUX.1-schnell
 
 ## Supported Model types
 

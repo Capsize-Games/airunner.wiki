@@ -2,9 +2,13 @@
 
 Yes, [see the Installation Wiki for the full instructions](https://github.com/Capsize-Games/airunner/wiki/Installation-instructions).
 
-## Does AI Runner support Flux
+## Does AI Runner support FLUX?
 
-Not yet, [Flux S support is planned](https://github.com/orgs/Capsize-Games/projects/23?pane=issue&itemId=96596602&issue=Capsize-Games%7Cairunner%7C1012).
+Yes, AI Runner supports FLUX models including:
+- FLUX.1-dev: High-quality 12B parameter model
+- FLUX.1-schnell: Faster variant optimized for speed
+
+FLUX models are integrated with automatic VRAM optimization and support txt2img, img2img, and inpainting workflows.
 
 ## Is there a version for non-technical users
 

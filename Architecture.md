@@ -95,6 +95,7 @@ api.video.generate(prompt="dancing cat")
 **Service Modules:**
 - `art_services.py` - Stable Diffusion, image generation
 - `llm_services.py` - LLM requests, chat, RAG
+- `chatbot_services.py` - Chatbot mood and interaction signals
 - `tts_services.py` - Text-to-speech playback
 - `stt_services.py` - Speech-to-text processing
 - `video_services.py` - Video generation
@@ -102,6 +103,9 @@ api.video.generate(prompt="dancing cat")
 - `nodegraph_services.py` - Workflow execution
 - `lora_services.py` - LoRA model management
 - `embedding_services.py` - Embedding status
+- `image_filter_services.py` - Image filter application
+- `tool_services.py` - Tool management
+- `document_editor_service.py` - Document editing operations
 
 All services inherit from `APIServiceBase` and emit signals for results.
 
@@ -165,6 +169,57 @@ AI Runner uses SQLAlchemy with Alembic migrations. See [Database.md](Database.md
 
 ## LLM System Architecture
 
+### Mode-Based Routing (NEW)
+
+AI Runner features **intelligent mode-based routing** that automatically directs queries to specialized agents:
+
+**Architecture:**
+```
+User Query → Intent Classifier → Parent Routing Graph
+                                        ↓
+                    ┌──────────────────┼──────────────────┐
+                    ↓                  ↓                  ↓
+              Author Agent        Code Agent       Research Agent
+              (specialized)       (specialized)    (specialized)
+                    ↓                  ↓
+              QA Agent            General Fallback
+              (specialized)       (standard workflow)
+```
+
+**Benefits:**
+- **Faster**: Specialized tools per mode (vs all tools)
+- **Smarter**: Specialized agents with domain-specific context
+- **Trackable**: Monitor agent decision paths via trajectory evaluation
+- **Optional**: Backward compatible (opt-in via `use_mode_routing=True`)
+
+**Available Modes:**
+- **Author** 🖋️ - Creative writing, editing, style improvement
+- **Code** 💻 - Programming, debugging, code review
+- **Research** 🔍 - Information gathering, source synthesis
+- **QA** ❓ - Fact-based question answering with verification
+- **General** ⚙️ - Fallback using standard workflow for ambiguous/multi-mode queries
+
+**Usage:**
+```python
+from airunner.components.llm.managers.workflow_manager import WorkflowManager
+
+# Enable mode routing
+manager = WorkflowManager(use_mode_routing=True)
+workflow = manager.build_workflow()
+
+result = workflow.invoke({
+    "messages": [{"role": "user", "content": "Write a poem about robots"}]
+})
+# Automatically routed to Author Mode
+```
+
+**Documentation:** See [Mode-Based-Architecture.md](Mode-Based-Architecture.md) for comprehensive guide including:
+- Detailed architecture diagrams
+- All 4 specialized agents (Author, Code, Research, QA) plus General fallback
+- Tool organization and categorization
+- Usage examples and migration guide
+- Performance considerations and optimization tips
+
 ### LangGraph Workflows
 
 AI Runner uses **LangGraph** (state machine) instead of legacy LangChain agents:
@@ -182,7 +237,7 @@ AI Runner uses **LangGraph** (state machine) instead of legacy LangChain agents:
 | **JSON** | Qwen, Llama | JSON schema with structured output |
 | **ReAct** | Fallback | Text-based Thought→Action→Observation |
 
-Auto-detected based on model capabilities. See `docs/guides/THREE_MODE_TOOL_CALLING_SYSTEM.md` (if still exists) for details.
+Auto-detected based on model capabilities.
 
 ### LangChain Tools
 

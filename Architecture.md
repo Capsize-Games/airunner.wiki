@@ -54,7 +54,7 @@ See [Mesaging-system.md](Mesaging-system.md) for details on signal backends.
   - `workers/` - Background processing (model loading, downloads)
   - `managers/` - Model lifecycle management
 - **llm/** - Language models, agents, LangGraph workflows
-- **art/** - Stable Diffusion pipelines, ControlNet, LoRA
+- **art/** - Stable Diffusion and Flux pipelines, ControlNet, LoRA
 - **tts/** - Text-to-speech (espeak, SpeechT5, OpenVoice)
 - **stt/** - Speech-to-text (Whisper)
 - **knowledge/** - RAG, embeddings, document search
@@ -63,7 +63,7 @@ See [Mesaging-system.md](Mesaging-system.md) for details on signal backends.
 - **nodegraph/** - Visual workflow editor for LangGraph
 - **chat/** - Chat UI and conversation management
 - **canvas/** - Image editing canvas
-- **video/** - Video generation (Hunyuan, FLUX)
+- **video/** - Video generation (Hunyuan)
 
 ---
 

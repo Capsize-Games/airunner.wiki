@@ -7,7 +7,7 @@ AI Runner is built on a modular, signal-based architecture that enables decouple
 - **Signal-Based Communication**: All components communicate via signals (PySide6 or RabbitMQ backend)
 - **Modularity**: Features organized in independent components under `src/airunner/components/`
 - **Decoupling**: Business logic separated from GUI through API service layer
-- **Privacy-First**: Runs entirely offline with local models
+- **Privacy-First**: Runs entirely offline with local models (and some online tools such as the ability to download models from huggingface and civitai, internet search tools, remote weather reports etc)
 - **Hardware-Aware**: Automatic hardware detection and model optimization
 
 ---

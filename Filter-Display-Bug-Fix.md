@@ -255,8 +255,8 @@ def _update_or_create_item(
 - `src/airunner/components/art/gui/widgets/canvas/mixins/tests/__init__.py`
 
 **Documentation**:
-- `/home/joe/Projects/airunner/FILTER_DISPLAY_FIX.md`
-- `/home/joe/Projects/airunner.wiki/Performance-Investigation.md` (this file)
+- `~/Projects/airunner/FILTER_DISPLAY_FIX.md`
+- `~/Projects/airunner.wiki/Performance-Investigation.md` (this file)
 
 **Previously Fixed** (database issues):
 - `src/airunner/components/art/filters/pixel_art.py` - Type conversion

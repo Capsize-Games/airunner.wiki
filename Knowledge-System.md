@@ -4,253 +4,236 @@ The AI Runner knowledge system provides long-term memory capabilities for the LL
 
 ## Overview
 
-As of version 2.0.0, AI Runner uses a **database-backed knowledge system** (`KnowledgeMemoryManager`) that replaces the legacy JSON-based system (`UserKnowledgeManager`).
+AI Runner uses a **markdown-based knowledge system** with daily files stored in a structured format. Facts are organized by section and indexed for RAG (Retrieval-Augmented Generation) semantic search.
 
 ### Key Features
 
-- **Persistent Memory**: Facts are stored in SQLite database for reliability
+- **Daily Files**: Facts stored in dated markdown files (`YYYY-MM-DD.md`)
+- **Section Organization**: Facts organized by category (Identity, Work, Interests, etc.)
 - **RAG Integration**: Vector-based retrieval using embeddings for efficient fact recall
-- **Automatic Extraction**: Facts are automatically extracted from conversations
-- **Categorization**: Facts organized by category (identity, health, preferences, etc.)
-- **Verification**: Facts can be verified and edited by users
-- **Access Tracking**: Tracks which facts are accessed most frequently
+- **Human-Readable**: Easy to view, edit, and backup using any text editor
+- **Automatic Indexing**: All knowledge files indexed for semantic search
 
 ## Architecture
 
-### Database Schema
+### File Storage
 
-The knowledge system uses the `knowledge_facts` table with the following structure:
+Knowledge is stored as markdown files in:
+\`\`\`
+~/.local/share/airunner/text/knowledge/
+├── 2025-01-15.md
+├── 2025-01-16.md
+├── 2025-01-17.md
+└── ...
+\`\`\`
 
-| Column | Type | Description |
-|--------|------|-------------|
-| `id` | Integer | Primary key |
-| `text` | Text | The factual statement |
-| `category` | String | Category (identity, health, preferences, etc.) |
-| `tags` | JSON | Array of tags for flexible categorization |
-| `confidence` | Float | Confidence score (0.0-1.0) |
-| `source` | String | Where this fact came from |
-| `source_conversation_id` | Integer | Source conversation ID (if applicable) |
-| `verified` | Boolean | Whether user has verified this fact |
-| `enabled` | Boolean | Whether this fact is active |
-| `metadata_json` | JSON | Additional context |
-| `created_at` | DateTime | When fact was learned |
-| `updated_at` | DateTime | Last modification |
-| `last_accessed` | DateTime | Last time fact was retrieved |
-| `access_count` | Integer | Number of times fact has been accessed |
+### Daily File Structure
 
-### Vector Store
+Each daily knowledge file follows this template:
 
-Facts are indexed in an in-memory vector store using LangChain's `InMemoryVectorStore` for efficient similarity-based retrieval.
+\`\`\`markdown
+# Knowledge - 2025-01-15
+
+## Identity
+
+User's name is Joe.
+
+User is a software developer.
+
+## Work & Projects
+
+User works on AI Runner project.
+
+## Interests & Hobbies
+
+User enjoys programming and AI research.
+
+## Preferences
+
+User prefers dark mode interfaces.
+
+## Health & Wellness
+
+## Relationships
+
+## Goals
+
+User wants to create accessible AI tools.
+
+## Notes
+
+\`\`\`
+
+### Sections
+
+Facts are organized into these sections:
+
+| Section | Description |
+|---------|-------------|
+| **Identity** | Name, age, gender, basic personal info |
+| **Work & Projects** | Job, company, current projects |
+| **Interests & Hobbies** | Hobbies, topics of interest |
+| **Preferences** | Likes, dislikes, habits |
+| **Health & Wellness** | Health info (if shared) |
+| **Relationships** | Family, friends |
+| **Goals** | What user wants to achieve |
+| **Notes** | Miscellaneous information |
+
+## How It Works
+
+### Adding Facts
+
+Facts are added through conversation or the LLM tools:
+
+\`\`\`python
+# Via tool calling (automatic)
+# When user says: "Remember that I prefer Python over JavaScript"
+# The LLM calls: record_knowledge(text="User prefers Python over JavaScript", 
+#                                  section="Preferences")
+\`\`\`
+
+### Retrieving Facts
+
+Facts are retrieved via RAG semantic search:
+
+\`\`\`python
+from airunner.components.knowledge.knowledge_base import get_knowledge_base
+
+kb = get_knowledge_base()
+
+# Get all context for a query
+context = kb.get_context("What programming languages does the user like?")
+
+# Get recent facts
+recent = kb.get_recent_facts(days=7)
+
+# Search all facts
+matches = kb.search("Python")
+\`\`\`
+
+### Memory Tiers
+
+The knowledge system implements a tiered memory approach:
+
+\`\`\`
+┌─────────────────────────────────────────────────┐
+│         Tier 1: Working Memory (RAM)            │
+│  - Current conversation context                 │
+│  - Recently accessed facts (cached)             │
+└─────────────────────────────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│      Tier 2: Daily Knowledge (Markdown)         │
+│  - Facts stored in daily .md files              │
+│  - Organized by section                         │
+│  - Human-readable and editable                  │
+└─────────────────────────────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│     Tier 3: RAG Semantic Search (Vector Store)  │
+│  - All knowledge files indexed                  │
+│  - Semantic similarity search                   │
+│  - Retrieved based on query relevance           │
+└─────────────────────────────────────────────────┘
+                      ↓
+┌─────────────────────────────────────────────────┐
+│       Tier 4: Document Library (RAG)            │
+│  - Ebooks, PDFs, markdown docs                  │
+│  - Broad document search                        │
+│  - See: RAG Search documentation                │
+└─────────────────────────────────────────────────┘
+\`\`\`
 
 ## Usage
 
-### Basic Operations
+### Viewing Your Knowledge
 
-```python
-from airunner.components.knowledge.knowledge_memory_manager import KnowledgeMemoryManager
+Open any daily knowledge file with a text editor:
 
-# Initialize (with optional embeddings for RAG)
-knowledge = KnowledgeMemoryManager(embeddings=your_embeddings)
+\`\`\`bash
+# Open today's knowledge file
+cat ~/.local/share/airunner/text/knowledge/\$(date +%Y-%m-%d).md
 
-# Add a fact
-fact = knowledge.add_fact(
-    text="User prefers dark mode",
-    category="preferences",
-    confidence=0.9,
-    tags=["ui", "theme"]
-)
+# List all knowledge files
+ls ~/.local/share/airunner/text/knowledge/
 
-# Retrieve all facts
-facts = knowledge.get_all_facts(enabled_only=True)
+# Open in your editor
+code ~/.local/share/airunner/text/knowledge/
+\`\`\`
 
-# Search for relevant facts (requires embeddings)
-relevant_facts = knowledge.recall_knowledge(
-    query="What are user's preferences?",
-    limit=5
-)
+### Editing Facts
 
-# Update a fact
-knowledge.update_fact(
-    fact_id=1,
-    verified=True,
-    confidence=0.95
-)
+Simply edit the markdown files directly:
 
-# Delete a fact
-knowledge.delete_fact(fact_id=1)
-```
+1. Open the knowledge directory
+2. Find the relevant date file
+3. Edit the text under the appropriate section
+4. Save the file
 
-### Automatic Extraction
+Changes are automatically picked up on next RAG index refresh.
 
-Facts are automatically extracted from conversations when the knowledge extraction system is enabled:
+### Backup
 
-```python
-# This happens automatically in the LLM pipeline
-# No manual intervention needed
-```
+The knowledge directory can be easily backed up:
 
-### Categories
+\`\`\`bash
+# Create a backup
+cp -r ~/.local/share/airunner/text/knowledge/ ~/knowledge-backup/
 
-Facts are organized into the following categories:
+# Restore from backup
+cp -r ~/knowledge-backup/* ~/.local/share/airunner/text/knowledge/
+\`\`\`
 
-- **identity**: Name, age, gender, etc.
-- **location**: Where user lives, works
-- **preferences**: Likes, dislikes, habits
-- **relationships**: Family, friends
-- **work**: Job, company, projects
-- **interests**: Hobbies, topics of interest
-- **skills**: What user can do
-- **goals**: What user wants to achieve
-- **history**: Past events, experiences
-- **health**: Medical conditions, symptoms, health status
-- **other**: Miscellaneous
+## LLM Tools
 
-## Migration from Legacy System
+The LLM has access to knowledge tools for managing facts:
 
-### Deprecation Notice
+### record_knowledge
+Records a new fact to the knowledge base.
 
-⚠️ **UserKnowledgeManager is deprecated** and will be removed in version 3.0.0 (approximately 3 months from 2.0.0 release).
+**Parameters:**
+- \`text\` (str): The fact to record
+- \`section\` (str): Which section to add it to (Identity, Work & Projects, etc.)
 
-### Automatic Migration
+### search_knowledge_base
+Searches the knowledge base for relevant facts.
 
-On first launch after upgrading to 2.0.0, AI Runner will automatically:
+**Parameters:**
+- \`query\` (str): Search query
 
-1. Check if legacy JSON knowledge data exists
-2. Migrate all facts to the database
-3. Create a backup of the original JSON file
-4. Mark migration as complete
-
-### Manual Migration
-
-If you need to manually migrate your knowledge data:
-
-```bash
-# Run the migration command
-airunner-migrate-knowledge
-
-# Options:
-airunner-migrate-knowledge --dry-run        # Validate without migrating
-airunner-migrate-knowledge --verbose        # Show detailed logging
-airunner-migrate-knowledge --skip-backup    # Don't create backup
-```
-
-### Migration Details
-
-The migration process:
-- ✅ Preserves all data (text, category, confidence, source, timestamp, metadata)
-- ✅ Creates automatic backup (`.json.backup`)
-- ✅ Detects and skips duplicate facts
-- ✅ Handles malformed data gracefully
-- ✅ Provides detailed statistics and logging
-
-### Code Migration
-
-**Old Code (Deprecated):**
-```python
-from airunner.components.knowledge.user_knowledge_manager import UserKnowledgeManager
-
-knowledge = UserKnowledgeManager()
-facts = knowledge.get_all_facts()
-```
-
-**New Code (Recommended):**
-```python
-from airunner.components.knowledge.knowledge_memory_manager import KnowledgeMemoryManager
-
-knowledge = KnowledgeMemoryManager(embeddings=your_embeddings)
-facts = knowledge.get_all_facts(enabled_only=True)
-```
-
-## Advanced Features
-
-### Working Memory (Planned)
-
-Future versions will include:
-- Short-term memory cache for recent facts
-- Automatic conversation summaries (daily/weekly/monthly)
-- Intelligent context injection into prompts
-- Memory pruning strategies
-
-### Knowledge Relationships (Planned)
-
-Future versions will support:
-- Entity extraction (people, places, organizations)
-- Fact relationships and connections
-- Fact verification and correction
-- Knowledge graph visualization
-
-### Knowledge Browser (Planned)
-
-A GUI widget for:
-- Viewing all facts
-- Editing and verifying facts
-- Searching and filtering
-- Bulk operations
-- Export to JSON/CSV
-
-## Troubleshooting
-
-### Migration Issues
-
-**Problem**: Migration command not found
-```bash
-# Solution: Reinstall AI Runner
-pip install -e .
-```
-
-**Problem**: Migration fails with database error
-```bash
-# Solution: Run database migrations first
-alembic -c src/airunner/alembic.ini upgrade head
-```
-
-**Problem**: Duplicate facts after migration
-```bash
-# Solution: Migration detects duplicates automatically
-# Check the migration log for "skipped" count
-```
-
-### Performance Issues
-
-**Problem**: Slow fact retrieval
-```bash
-# Solution: Ensure embeddings are configured
-# Vector search requires embeddings model
-```
-
-**Problem**: High memory usage
-```bash
-# Solution: Disable unused facts
-knowledge.update_fact(fact_id=X, enabled=False)
-```
+### get_user_context
+Gets relevant user context for the current conversation.
 
 ## Configuration
 
 ### Settings
 
-Knowledge system settings are controlled via:
+Knowledge system can be configured via settings:
 
-```python
-# Auto-extraction enabled by default
+\`\`\`python
+# Enable/disable automatic fact extraction
 llm_settings.auto_extract_knowledge = True
 
-# Set confidence threshold
-knowledge_settings.min_confidence = 0.7
+# Maximum facts to include in context
+knowledge_settings.max_context_facts = 20
+\`\`\`
 
-# Set max facts to recall
-knowledge_settings.max_recall_facts = 10
-```
+## Troubleshooting
 
-### Environment Variables
+### Facts Not Being Remembered
 
-```bash
-# Disable automatic knowledge extraction
-export AIRUNNER_DISABLE_KNOWLEDGE_EXTRACTION=1
-```
+1. Check if knowledge files exist in \`~/.local/share/airunner/text/knowledge/\`
+2. Verify the LLM has knowledge tools available
+3. Check logs for any errors during tool execution
+
+### Slow Retrieval
+
+1. Ensure RAG indexing is complete
+2. Consider reducing the number of historical knowledge files
+3. Check that embeddings model is loaded
 
 ## See Also
 
-- [LLM Documentation](LLM.md)
-- [RAG Search](Rag-Search.md)
-- [Database](Database.md)
-- [Migration Guide (CHANGELOG)](../CHANGELOG.md#migration-guide-userknowledgemanager--knowledgememorymanager)
+- [RAG Search](Rag-Search.md) - Document-based knowledge retrieval
+- [Architecture](Architecture.md) - System design overview
+- [Tools](Tools.md) - Available LLM tools

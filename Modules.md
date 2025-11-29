@@ -48,7 +48,7 @@ Whisper is an advanced speech-to-text model developed by OpenAI. It supports mul
 ## Stable Diffusion
 
 ### Supported models
-AI Runner supports multiple versions of Stable Diffusion, including SD 1.5, SDXL 1.0, and SDXL Turbo. These models enable high-quality image generation with varying levels of detail and complexity.
+AI Runner supports multiple versions of Stable Diffusion, including SDXL 1.0, and SDXL Turbo along with Flux.
 
 ### Text-to-Image
 The text-to-image feature allows users to generate images based on textual descriptions. Users can specify prompts, adjust parameters like resolution and style, and generate unique visuals.

@@ -104,12 +104,12 @@ timeout 30 pytest src/airunner/components/eval/tests/test_calendar_tool_eval.py:
 
 ## Files Modified
 
-1. `/home/joe/Projects/airunner/src/airunner/components/llm/managers/llm_model_manager.py`
+1. `~/Projects/airunner/src/airunner/components/llm/managers/llm_model_manager.py`
    - Added `CATEGORY_ALIASES` dict in `_apply_tool_filter()` method
    
-2. `/home/joe/Projects/airunner/src/airunner/components/llm/managers/tool_manager.py`
+2. `~/Projects/airunner/src/airunner/components/llm/managers/tool_manager.py`
    - Modified `_get_tool_by_name()` to add tool attributes
    
-3. `/home/joe/Projects/airunner/src/airunner/components/eval/tests/test_knowledge_tool_eval.py`
+3. `~/Projects/airunner/src/airunner/components/eval/tests/test_knowledge_tool_eval.py`
    - Fixed mock path (partial fix, mocks still fail due to ReAct)
 

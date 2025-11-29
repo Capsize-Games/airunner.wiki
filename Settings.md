@@ -73,10 +73,6 @@ These are default folders for various types of input/output and model data.
 - **Default:** `4294967295`  
 - **Description:** Maximum random seed value used in image generation.
 
-**`AIRUNNER_NSFW_CONTENT_DETECTED_MESSAGE`**
-- **Default:** `"NSFW content detected"`
-- **Description:** message used in signal when NSFW content is detected
-
 **`AIRUNNER_VALID_IMAGE_FILES`**
 - **Default:** `"Image Files (*.png *.jpg *.jpeg)"`
 - **Description:** The types of images that the GUI file system is allowed to work with.

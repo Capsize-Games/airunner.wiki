@@ -30,10 +30,6 @@ AI Runner provides advanced memory settings to optimize performance:
 - **Weather-based Chatbot Prompts**: Integrates real-time weather data into chatbot conversations using the Open-Meteo API.
 - **Command-line Arguments**: Includes options like `--clear-window-settings` and `--perform-llm-analysis` for debugging and advanced usage.
 
-## Safety and Guardrails
-- **NSFW Content Detection**: Configurable safety checker for image generation.
-- **Customizable Guardrails**: Default prompts to ensure ethical and safe AI interactions.
-
 ---
 
 # LLM
@@ -112,7 +108,6 @@ By default the AI Runner Stable Diffusion settings interface will update availab
 
 ## Supported Features
 - **Memory Optimization**: Includes TF32, VAE slicing, and attention slicing for efficient image generation.
-- **Safety Features**: NSFW content detection and customizable prompts for ethical AI usage.
 
 ---
 

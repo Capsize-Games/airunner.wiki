@@ -246,9 +246,9 @@ All test files are located in component-specific test directories:
 
 ## References
 
-- **Project Guidelines**: `/home/joe/Projects/airunner/.github/copilot-instructions.md`
-- **Style Guide**: `/home/joe/Projects/airunner.wiki/Style-guide.md`
-- **Testing Guide**: `/home/joe/Projects/airunner/docs/TEST_QUICK_START.md`
+- **Project Guidelines**: `~/Projects/airunner/.github/copilot-instructions.md`
+- **Style Guide**: `~/Projects/airunner.wiki/Style-guide.md`
+- **Testing Guide**: `~/Projects/airunner/docs/TEST_QUICK_START.md`
 - **Code Quality Tools**:
   - `airunner-quality-report`: Analyze code quality issues
   - `airunner-remove-unused-imports`: Clean up unused imports

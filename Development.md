@@ -15,12 +15,12 @@
 **CRITICAL:** The top-level `docs/` directory in the main repository is DEPRECATED and git-ignored.
 
 **Documentation Location:**
-- **ALL documentation MUST be written in the wiki repository:** `/home/joe/Projects/airunner.wiki`
+- **ALL documentation MUST be written in the wiki repository:** `~/Projects/airunner.wiki`
 - Never create `.md` files in the main repository's `docs/` folder - they will be ignored by git
 - Component-level `README.md` files within `src/airunner/components/*/` are acceptable for internal documentation
 
 **Examples:**
-- ✅ Update `/home/joe/Projects/airunner.wiki/Architecture.md` (feature documentation)
+- ✅ Update `~/Projects/airunner.wiki/Architecture.md` (feature documentation)
 - ✅ Create `src/airunner/components/llm/README.md` (component-level internal docs)
 - ❌ Create `docs/new_feature.md` (WRONG - git-ignored)
 

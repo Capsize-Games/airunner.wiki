@@ -109,14 +109,14 @@ src/airunner/components/
 
 **CRITICAL:** The top-level `docs/` directory is DEPRECATED and git-ignored. Do NOT write documentation there.
 
-- **ALL user-facing and architectural documentation goes in the wiki repository:** `/home/joe/Projects/airunner.wiki`
+- **ALL user-facing and architectural documentation goes in the wiki repository:** `~/Projects/airunner.wiki`
 - Component-level `README.md` files within `src/airunner/components/*/` are acceptable for internal developer documentation
 - Update the wiki to reflect changes in the codebase
 - Include examples and usage instructions for new or modified classes and methods
 - Ensure consistency in terminology and formatting across all documentation
 
 **Examples:**
-- ✅ Update `/home/joe/Projects/airunner.wiki/Architecture.md`
+- ✅ Update `~/Projects/airunner.wiki/Architecture.md`
 - ✅ Create `src/airunner/components/my_component/README.md`
 - ❌ Create `docs/my_feature.md` (git-ignored)
 

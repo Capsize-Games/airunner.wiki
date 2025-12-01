@@ -33,6 +33,7 @@ airunner
 - **[Fine-Tuning](Fine-Tuning.md)** - Customize models to match specific styles
 
 ### AI Agents & Tools
+- **[Tool & Agent System](Tool-Agent-System.md)** - Complete tool/agent architecture
 - **[Mode-Based Architecture](Mode-Based-Architecture.md)** - Intelligent routing to specialized agents
 - **[Agents](Agents.md)** - Create and manage custom AI agents
 - **[Tools](Tools.md)** - LLM tool calling (search, knowledge, utilities)

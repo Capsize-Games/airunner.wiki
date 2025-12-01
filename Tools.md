@@ -107,15 +107,18 @@ clean_text = content.main_text
 
 ## Tool Registration
 
-Tools use the `@register_tool` decorator for automatic registration:
+Tools use the `@tool` decorator for automatic registration:
 
 ```python
-from airunner.components.tools.registry import register_tool, ToolCategory
+from airunner.components.llm.core.tool_registry import tool, ToolCategory
 
-@register_tool(
+@tool(
     name="my_custom_tool",
+    category=ToolCategory.RESEARCH,
     description="Does something useful",
-    category=ToolCategory.UTILITY
+    keywords=["custom", "useful"],  # For discovery
+    defer_loading=False,  # True = loaded on-demand
+    requires_api=False,  # True = needs API instance
 )
 def my_custom_tool(param1: str, param2: int = 10) -> str:
     """
@@ -130,6 +133,25 @@ def my_custom_tool(param1: str, param2: int = 10) -> str:
     """
     return f"Result: {param1}, {param2}"
 ```
+
+## Code Execution
+
+The LLM can execute Python code to orchestrate multiple tools:
+
+```python
+# LLM calls execute_code tool
+execute_code(code='''
+# Batch search example
+results = []
+for query in ["topic1", "topic2", "topic3"]:
+    results.append(search_web(query=query))
+result = {"searches": results}
+''')
+```
+
+This reduces round-trips and keeps intermediate data efficient.
+
+See [Tool-Agent-System](Tool-Agent-System.md) for details.
 
 ## Configuration
 
@@ -157,6 +179,7 @@ export OPENWEATHER_API_KEY=your_key
 
 ## See Also
 
+- [Tool-Agent-System](Tool-Agent-System.md) - Complete tool/agent architecture
 - [Knowledge System](Knowledge-System.md) - Long-term memory
 - [RAG Search](Rag-Search.md) - Document search
 - [Architecture](Architecture.md) - System design

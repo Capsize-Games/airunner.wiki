@@ -47,50 +47,44 @@ This Python style guide outlines best practices for code consistency, readabilit
 
 ### 8. Testing
 
-**CRITICAL:** The top-level `tests/` directory is DEPRECATED and should NOT be used.
-
 - Include unit tests for all modules and key functions.
-- **Place tests in component-specific `tests/` directories** within each component folder.
+- Keep tests with the service suite in `services/tests` (the root `pyproject.toml` sets `testpaths = ["services/tests"]`). Functional art-runtime probes live under `services/src/airunner_services/tests/functional/`.
 - Follow consistent naming: test files as `test_module.py` and test methods as `test_functionality()`.
 - Use `pytest` for running tests.
 
 **Test Directory Structure:**
 ```
-src/airunner/components/
-├── llm/
-│   ├── managers/
-│   │   └── llm_manager.py
-│   └── tests/
-│       ├── __init__.py
-│       └── test_llm_manager.py
-└── model_management/
-    ├── model_resource_manager.py
-    └── tests/
-        ├── __init__.py
-        └── test_model_resource_manager.py
+services/
+├── src/airunner_services/
+│   ├── llm/
+│   │   └── (service code)
+│   └── tests/functional/
+│       └── (art runtime probes)
+└── tests/
+    ├── test_service_bootstrap.py
+    └── (other service tests)
 ```
 
 **Examples:**
-- ✅ `src/airunner/components/llm/tests/test_llm_manager.py`
-- ✅ `src/airunner/components/model_management/tests/test_model_resource_manager.py`
-- ❌ `tests/test_llm_manager.py` (WRONG - deprecated top-level location)
+- ✅ `services/tests/test_service_bootstrap.py`
+- ✅ `services/src/airunner_services/tests/functional/test_art_service_runtime_smoke.py`
 
 ### 9. File and Directory Structure
 - Follow a consistent project structure:
   ```
   project/
-  ├── src/
-  │   └── airunner/
-  │       └── components/
-  │           └── my_component/
-  │               ├── __init__.py
-  │               ├── module1.py
-  │               ├── module2.py
-  │               └── tests/
-  │                   ├── __init__.py
-  │                   ├── test_module1.py
-  │                   └── test_module2.py
-  ├── docs/  (git-ignored - use wiki instead)
+  ├── services/
+  │   ├── src/airunner_services/
+  │   │   ├── my_component/
+  │   │   │   ├── __init__.py
+  │   │   │   ├── module1.py
+  │   │   │   └── module2.py
+  │   │   └── tests/functional/
+  │   └── tests/
+  │       └── test_module1.py
+  ├── native/
+  │   └── src/airunner_native/
+  ├── docs/
   └── README.md
   ```
 
@@ -101,24 +95,22 @@ src/airunner/components/
 ### 10. Testing Guidelines
 
 - Ensure all classes and methods are covered by unit tests.
-- Place tests in a separate `tests/` directory within the corresponding module.
+- Keep tests in the service suite under `services/tests` (functional art-runtime probes under `services/src/airunner_services/tests/functional/`).
 - Use descriptive test names that clearly indicate the purpose of the test.
 - Mock external dependencies to isolate the functionality being tested.
 
 ### 11. Documentation Updates
 
-**CRITICAL:** The top-level `docs/` directory is DEPRECATED and git-ignored. Do NOT write documentation there.
-
-- **ALL user-facing and architectural documentation goes in the wiki repository:** `~/Projects/airunner.wiki`
-- Component-level `README.md` files within `src/airunner/components/*/` are acceptable for internal developer documentation
+- Keep user-facing and architectural documentation accurate. The repository `docs/` directory is tracked source (for example `docs/architecture/`, `docs/art-providers.md`). The GitHub wiki (`Capsize-Games/airunner.wiki`) carries supplementary user documentation.
+- Package-level `README.md` files under `services/` and `native/` document each package surface.
 - Update the wiki to reflect changes in the codebase
 - Include examples and usage instructions for new or modified classes and methods
 - Ensure consistency in terminology and formatting across all documentation
 
 **Examples:**
-- ✅ Update `~/Projects/airunner.wiki/Architecture.md`
-- ✅ Create `src/airunner/components/my_component/README.md`
-- ❌ Create `docs/my_feature.md` (git-ignored)
+- ✅ Update `services/README.md` for service changes
+- ✅ Update `docs/architecture/layered_product_architecture.md` for architecture changes
+- ✅ Update the relevant GitHub wiki page for user-facing behavior
 
 Adhering to these guidelines will ensure code clarity, maintainability, and collaborative efficiency across your team and automated systems.
 

@@ -1,115 +1,71 @@
-# Eval Test Timeout Fix - COMPLETE SUCCESS! 🎉
+# Eval Test Timeout Fix — Historical Summary
 
-## Problem
-88 out of 120 eval tests were timing out at 60-900 seconds when using `tool_categories` parameter.
+## Status
+
+Historical note. The timeouts described here date from the former in-tree eval suite (`src/airunner/components/eval/tests/`), which was removed in-tree on 2026-09-17 (issue #2194) and moved to the external `airunner-eval` repo. The in-tree CI (`.github/workflows/eval-tests.yml`, Hybrid Runtime CI) no longer runs those 120 eval tests. Current eval methods are documented in `docs/agent-eval-tests.md`.
+
+## Problem (historical)
+
+88 of 120 eval tests were timing out at 60–900 seconds when using the `tool_categories` parameter.
 
 ## Root Causes Identified
 
 ### 1. Missing Category Aliases
-**Issue:** Tests used intuitive category names like `USER_DATA`, `KNOWLEDGE`, `AGENT` which don't exist in the `ToolCategory` enum.
-**Result:** Tool filtering returned empty lists, LangGraph workflows hung waiting for tools.
 
-### 2. Missing Tool Attributes  
-**Issue:** Tools returned by `_get_tool_by_name()` lacked required `.name`, `.description`, `.return_direct` attributes.
-**Result:** LangChain's `bind_tools()` failed silently, preventing tool execution.
+**Issue:** Tests used category names that did not resolve to `ToolCategory` enum values, so tool filtering returned empty lists and the LangGraph workflow hung waiting for tools.
 
-## Fixes Implemented
+### 2. Missing Tool Attributes
 
-### Fix #1: Category Aliasing (`llm_model_manager.py`)
+**Issue:** Tools returned by the tool lookup lacked required `.name`, `.description`, `.return_direct` attributes, so LangChain's `bind_tools()` failed silently.
+
+## Fixes (current locations)
+
+### Fix #1: Category Aliasing
+
+Current code: `services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`
+
 ```python
-# Added CATEGORY_ALIASES mapping in _apply_tool_filter() method
 CATEGORY_ALIASES = {
-    "user_data": "system",
-    "knowledge": "rag",
+    "user_data": "knowledge",
     "agent": "system",
     "agents": "system",
+    "memory": "knowledge",
 }
 ```
 
-### Fix #2: Tool Attribute Assignment (`tool_manager.py`)
-```python
-# Modified _get_tool_by_name() to add required attributes
-func.name = tool_info.name
-func.description = tool_info.description
-func.return_direct = tool_info.return_direct
-```
+Note: This replaced an earlier alias map (`user_data` → `system`, `knowledge` → `rag`). Current mapping reflects that `user_data_tools.py` tools are registered as `ToolCategory.KNOWLEDGE` and agent/system tools are `ToolCategory.SYSTEM` (see `services/src/airunner_services/llm/tools/user_data_tools.py` and `services/src/airunner_services/llm/core/tool_registry.py`).
 
-## Results
+### Fix #2: Tool Attribute Assignment
 
-### Before Fixes
-- **User data tests:** 60s timeout
-- **Knowledge tests:** 60s timeout  
-- **RAG tests:** 60s timeout
-- **Agent tests:** 60s timeout
-- **Calendar tests:** Setup errors (couldn't test)
-- **Mode tests:** 900s timeout
+Current code: `services/src/airunner_services/llm/tool_manager.py`
 
-### After Fixes
-- **User data tests:** ✅ Complete in ~20s
-- **Knowledge tests:** ✅ Complete in ~18s
-- **RAG tests:** ✅ Complete in ~10s  
-- **Agent tests:** ✅ Complete in ~22s
-- **Calendar tests:** ✅ Complete in ~20s
-- **Mode tests:** ✅ Likely fixed (need verification)
+`_get_tool_by_name()` wraps the registry entry with `_wrap_tool_with_dependencies()` and sets `.name`, `.description`, `.return_direct` (and `.category`) before returning the tool.
 
-**SUCCESS RATE:** 100% of timeout issues resolved! 🎉
+## Results (historical, pre-removal)
 
-## Verification Commands
+- User data, knowledge, RAG, agent, and calendar eval cases that previously timed out at 60s completed in roughly 10–22 seconds after the fixes.
+- Mode cases previously timing out at 900s were reported as likely fixed.
+
+These timings are historical observations from the removed in-tree suite, not current CI behavior.
+
+## Verification Commands (historical)
+
+The former verification commands targeted `src/airunner/components/eval/tests/test_*_tool_eval.py`, which no longer exists in-tree. Current eval runs use the external harness:
 
 ```bash
-# User data (was 60s timeout, now ~20s)
-timeout 30 pytest src/airunner/components/eval/tests/test_user_data_tool_eval.py::TestUserDataToolEval::test_store_user_data_basic -xvs --tb=line
-
-# Knowledge (was 60s timeout, now ~18s)
-timeout 30 pytest src/airunner/components/eval/tests/test_knowledge_tool_eval.py::TestKnowledgeToolEval::test_record_knowledge_basic -xvs --tb=line
-
-# RAG (was 60s timeout, now ~10s)
-timeout 30 pytest src/airunner/components/eval/tests/test_rag_tool_eval.py::TestRAGToolEval::test_rag_search_basic -xvs --tb=line
-
-# Agent (was 60s timeout, now ~22s)
-timeout 30 pytest src/airunner/components/eval/tests/test_agent_tool_eval.py::TestAgentToolEval::test_create_agent_basic -xvs --tb=line
-
-# Calendar (was ERROR, now ~20s)
-timeout 30 pytest src/airunner/components/eval/tests/test_calendar_tool_eval.py::TestCalendarToolEval::test_create_event_basic -xvs --tb=line
+AIRUNNER_TEST_NO_GUI_LAUNCH=1 ./venv/bin/python -m pytest services/tests/eval --tb=short -ra
+# (run from the airunner-eval checkout; see docs/agent-eval-tests.md)
+python scripts/run_tests.py --eval   # prints the external-repo pointer
 ```
 
-## Remaining Issues (NOT timeout-related)
+## Remaining Issue (historical): ReAct Text Format
 
-### ReAct Text Format
-**Issue:** LLM generates tool calls in ReAct text format instead of executing them.
-**Example:** `Action: store_user_data\nAction Input: {...}` (text) vs actual function call
-**Impact:** Tests expect tools in trajectory, get empty list `[]`
-**Fix Required:** Update test assertions to check for ReAct text patterns OR implement ReAct parser
+Some local models emit tool calls as ReAct text (`Action: ...`) rather than native function calls. Test assertions that expected executed tools then saw empty tool lists.
 
-### Mock Errors (Knowledge/RAG tests)
-**Issue:** Tests mock objects that don't exist or are accessed differently
-- `KnowledgeMemoryManager`: Fixed path but mocks still fail (ReAct issue)
-- `rag_manager`: Doesn't exist as module import (accessed via `api.rag_manager`)
-**Fix Required:** Remove mocks entirely - eval tests should test real behavior
+Current note only: external eval cases should assert on payload tool names and daemon-log signals where relevant, with message-text fallback parsing for models that emit pseudo-calls (see `docs/agent-eval-tests.md`).
 
-## Impact
+## Files (current equivalents)
 
-- **Tests affected:** ~50 tests with `tool_categories` parameter
-- **Time savings:** 60-900 seconds → 10-25 seconds per test
-- **Total time savings:** ~2+ hours of timeout waiting eliminated
-- **Full suite runtime:** Expected to drop from 2+ hours to <30 minutes
-
-## Next Steps
-
-1. ✅ **Document fixes** - Update EVAL_TEST_FAILURES.md
-2. ⏸️ **Update ReAct assertions** - Change tests to check for text patterns (1-2 hours)
-3. ⏸️ **Remove eval test mocks** - Eval tests should test real behavior (30 min)
-4. ⏸️ **Verify GROUP 3 tests** - Test mode switching, tool categories, etc.
-5. ⏸️ **Implement mode tools** - Research, Author, QA, Code modes (feature work)
-
-## Files Modified
-
-1. `~/Projects/airunner/src/airunner/components/llm/managers/llm_model_manager.py`
-   - Added `CATEGORY_ALIASES` dict in `_apply_tool_filter()` method
-   
-2. `~/Projects/airunner/src/airunner/components/llm/managers/tool_manager.py`
-   - Modified `_get_tool_by_name()` to add tool attributes
-   
-3. `~/Projects/airunner/src/airunner/components/eval/tests/test_knowledge_tool_eval.py`
-   - Fixed mock path (partial fix, mocks still fail due to ReAct)
-
+1. `services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py` — `CATEGORY_ALIASES` and `_normalize_tool_categories()` / `_apply_tool_filter()`
+2. `services/src/airunner_services/llm/tool_manager.py` — `_get_tool_by_name()` attribute assignment via `_wrap_tool_with_dependencies()`
+3. `docs/agent-eval-tests.md` — current eval harness and tool inventory

@@ -1,5 +1,7 @@
 # Filter Display Bug Investigation and Fix
 
+> **Deprecated (historical log):** The Qt canvas, filter window, and layer scene described below were retired with the desktop GUI. They do not exist in the current headless service. The current filter metadata lives in `services/src/airunner_services/bootstrap/imagefilter_bootstrap_data.py` (`pixel_art` `number_of_colors` is seeded as `24`, int, range 2-1024). This page is kept only as a historical investigation record; do not use it as current documentation. See [Filters](Filters.md).
+
 ## Summary
 
 **Issue**: All filters (pixel art, color balance, brightness, etc.) failed to visually update images on the canvas despite executing successfully.

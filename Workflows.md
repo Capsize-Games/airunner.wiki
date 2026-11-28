@@ -1,174 +1,42 @@
-# Workflow Templates
+# Workflows
 
-AI Runner's nodegraph system supports workflow templates for common AI patterns.
+AI Runner workflows run inside the headless service as LangGraph agent execution. The former nodegraph system and its JSON templates are retired.
 
-## Overview
+## Retired: nodegraph templates
 
-Workflow templates provide pre-built node configurations for common AI tasks:
+AI Runner previously had a nodegraph system with workflow templates (`rag_workflow.json`, `agent_loop_workflow.json`, `cot_workflow.json`, `doc_processing_workflow.json`) loaded through `airunner.components.nodegraph.template_manager.TemplateManager` and stored under `~/.local/share/airunner/workflows/templates/`. That system is removed:
 
-- RAG (Retrieval-Augmented Generation)
-- Agent loops with tool calling
-- Multi-step reasoning
-- Document processing pipelines
+- Database migrations mark nodegraph schema as retired and remove it (`remove_nodegraph_schema`; other workflow migrations are kept for continuity only).
+- There is no `TemplateManager`, no templates directory, and no nodegraph editor in `services/src/airunner_services/`.
 
-## Available Templates
+Do not use nodegraph template files or `TemplateManager`. Use the workflow tools below instead.
 
-### RAG Workflow
+## Current workflow system
 
-**File:** `rag_workflow.json`  
-**Category:** knowledge  
-**Tags:** rag, search, knowledge, retrieval
+The service has two cooperating pieces:
 
-Retrieval-Augmented Generation workflow that searches a knowledge base and generates responses based on retrieved context.
+1. **`WorkflowManager`** in `services/src/airunner_services/llm/workflow_manager.py` — a LangGraph-based manager for agent execution. It composes tool management, tool execution, workflow building, system prompts, node functions, and streaming behavior, and checkpoints state with `DatabaseCheckpointSaver`.
+2. **Workflow management tools** in `services/src/airunner_services/llm/agents/workflow_tools.py` — LLM tools (registered via the `@tool` decorator) that let the model select and track structured workflows. They integrate with `WorkflowState` and `WorkflowType` (`CODING`, `RESEARCH`, `WRITING`, `DYNAMIC`).
 
-**Variables:**
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `collection_name` | "default" | Knowledge collection to search |
-| `top_k` | 5 | Number of documents to retrieve |
-| `temperature` | 0.7 | LLM temperature |
+## Workflow tools
 
-**Flow:**
-```
-User Input → RAG Search → Prompt Template → LLM Generation → Output
-```
+| Tool | Purpose |
+|---|---|
+| `start_workflow` | Start a predefined workflow (`research`, `writing`, `math`, or `simple`) for a multi-step task. |
+| `create_custom_workflow` | Create a dynamic workflow at runtime. |
+| `get_workflow_status` | Report the current workflow status. |
+| `transition_phase` | Move the workflow between phases. |
+| `add_todo_item` | Add a task item to the workflow. |
+| `start_todo_item` | Mark a task item started. |
+| `complete_todo_item` | Mark a task item complete. |
+| `list_todos` | List workflow task items. |
+| `store_artifact` | Store a workflow artifact. |
+| `retrieve_artifact` | Retrieve a stored artifact. |
 
-**Use Cases:**
-- Question answering over documents
-- Knowledge base chat
-- Document-grounded responses
+These tools are registered in `ToolCategory.WORKFLOW` and are auto-loaded with the other built-in tools when `airunner_services.llm.tools` is imported.
 
----
+## Related concepts
 
-### Agent Loop Workflow
-
-**File:** `agent_loop_workflow.json`  
-**Category:** agent  
-**Tags:** agent, reasoning, tools, loop, autonomous
-
-Autonomous agent workflow with reasoning, action selection, tool execution, and observation feedback loop.
-
-**Variables:**
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `max_iterations` | 5 | Maximum loop iterations |
-| `temperature` | 0.7 | LLM temperature |
-| `agent_name` | "research_expert" | Expert agent to use |
-
-**Flow:**
-```
-Task Input → Agent Reasoning → Action Selection → Tool Execution 
-     ↑                                                    ↓
-     └──────────────── Loop Condition ←──────── Observation
-                            ↓
-                       Final Result
-```
-
-**Use Cases:**
-- Multi-step task completion
-- Research and analysis tasks
-- Autonomous problem solving
-
----
-
-### Chain of Thought Workflow
-
-**File:** `cot_workflow.json`  
-**Category:** reasoning  
-**Tags:** reasoning, chain-of-thought, step-by-step
-
-Step-by-step reasoning workflow for complex problems.
-
-**Flow:**
-```
-Problem → Break Down → Step-by-Step Analysis → Synthesis → Answer
-```
-
----
-
-### Document Processing Workflow
-
-**File:** `doc_processing_workflow.json`  
-**Category:** document  
-**Tags:** documents, processing, ingestion
-
-Pipeline for processing and indexing documents.
-
-**Flow:**
-```
-Document → Extract Text → Chunk → Generate Embeddings → Index
-```
-
-## Using Templates
-
-### Loading a Template
-
-```python
-from airunner.components.nodegraph.template_manager import TemplateManager
-
-manager = TemplateManager()
-
-# Load template
-workflow = manager.load_template("rag_workflow")
-
-# Customize variables
-workflow.set_variable("top_k", 10)
-workflow.set_variable("temperature", 0.5)
-
-# Execute
-result = workflow.execute(input_text="What is quantum computing?")
-```
-
-### Creating Custom Templates
-
-1. Design your workflow in the node graph editor
-2. Export to JSON
-3. Add template metadata:
-
-```json
-{
-    "name": "my_workflow",
-    "category": "custom",
-    "tags": ["custom", "my-tag"],
-    "description": "My custom workflow",
-    "variables": {
-        "my_var": {
-            "default": "value",
-            "description": "Variable description"
-        }
-    },
-    "nodes": [...],
-    "edges": [...]
-}
-```
-
-4. Save to templates directory
-
-### Template Directory
-
-Templates are stored in:
-```
-~/.local/share/airunner/workflows/templates/
-```
-
-## Node Types
-
-Common nodes used in workflows:
-
-| Node | Description |
-|------|-------------|
-| `UserInputNode` | Entry point for user queries |
-| `LLMGenerationNode` | Generate text with LLM |
-| `RAGSearchNode` | Search vector store |
-| `PromptTemplateNode` | Format prompts with variables |
-| `ToolExecutionNode` | Execute LLM tools |
-| `ConditionalNode` | Branch based on conditions |
-| `LoopNode` | Iterate until condition met |
-| `OutputNode` | Final workflow output |
-
-## See Also
-
-- [Architecture](Architecture.md) - System design
-- [RAG Search](Rag-Search.md) - Document retrieval
-- [Tools](Tools.md) - Available tools
-- [Agents](Agents.md) - Agent system
+- **Tools:** [Tools](Tools.md) — how tools are registered and discovered.
+- **Agents:** [Agents](Agents.md) — the agent system that uses workflows.
+- **RAG Search:** [Rag-Search.md](Rag-Search.md) — document retrieval for research workflows.

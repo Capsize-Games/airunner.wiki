@@ -1,181 +1,102 @@
 # AI Runner CI/CD Pipeline
 
-This document outlines the Continuous Integration and Continuous Deployment pipeline used by the AI Runner project.
+This document describes the Continuous Integration and Continuous Deployment automation in this repository. AI Runner ships a headless daemon and FastAPI service; there are no desktop application builds.
 
 ## Overview
 
-The AI Runner project uses GitHub Actions for CI/CD automation, Docker for build environment consistency, and itch.io for distributing the built application. The pipeline includes:
+The repository uses GitHub Actions for CI and release automation, Docker for the headless server image, and PyPI plus Debian packaging for distribution. The pipeline verifies code with the Hybrid Runtime CI workflow, reviews dependencies on pull requests, and builds release artifacts through the PyPI Distribution and CORE Debian candidate workflows.
 
-1. Running tests to ensure code quality
-2. Building a Docker image containing the build environment for Linux
-3. Using the Docker image to build AI Runner for Linux
-4. Building AI Runner for Windows directly on GitHub Actions
-5. Deploying the built applications to itch.io
-6. Publishing the Python package to PyPI
+## Repository layout the pipeline builds
 
-## Components
+- `services/` — the daemon, FastAPI routes, runtime orchestration, downloads, and persistence (`airunner-services`).
+- `native/` — the Python launcher and runtime layout helpers (`airunner-native` entry point `airunner-native`).
+- `airunner-common` — a separate repository providing shared contracts and settings.
+- `Dockerfile` at the repository root — the headless server image. It is based on `nvidia/cuda:12.9.2-devel-ubuntu24.04` and defaults to `ARG AIRUNNER_INSTALL_PROFILES=linux-release`.
+- `docker-compose.dev.yml` and `docker-compose.release.yml` — checkout development and published-image configurations. Both bind `127.0.0.1:8080`.
+- `deployment/systemd/` — systemd unit templates for the headless server.
 
-### Docker Build Environment
+## GitHub Actions workflows
 
-AI Runner uses a Docker container to ensure a consistent build environment for Linux builds. The Docker image is defined in `/package/Dockerfile` and includes:
+All workflow files live in `.github/workflows/`. The workflow names (`name:` field) are:
 
-- Ubuntu 22.04 as the base image
-- Python 3.10 and required dependencies
-- Qt 6.7.0 built from source
-- CUDA and other ML/AI dependencies
+| Workflow | File |
+|---|---|
+| `CORE Debian candidate` | `core-debian-candidate.yml` |
+| `CUDA native build bootstrap` | `cuda-build-image-inventory.yml` |
+| `CUDA wheel notice-complete candidate` | `cuda-notice-complete-candidate.yml` |
+| `Dependency review` | `dependency-review.yml` |
+| `Docker Release` | `docker-release.yml` |
+| `Hybrid Runtime CI` | `eval-tests.yml` |
+| `libzim candidate validation` | `libzim-candidate-validation.yml` |
+| `PyPI Distribution` | `pypi-dispatch.yml` |
+| `Runtime wheel hardening candidates` | `runtime-wheel-hardening.yml` |
+| `Triton redistributable subset candidate` | `triton-subset-candidate.yml` |
 
-This Docker image is built and published to GitHub Container Registry (ghcr.io) for use in subsequent build processes.
+### Hybrid Runtime CI (`eval-tests.yml`)
 
-### GitHub Actions Workflows
+The `Hybrid Runtime CI` workflow is the main test workflow. It runs on pull requests and pushes to the `master`, `llm-refactor`, and `hybrid-runtime-foundation` branches, and can be triggered manually with `workflow_dispatch`. It sets `PYTHON_VERSION: "3.13"` and runs runtime contract tests, runtime smoke checks, and packaging gates. The services test suite is collected from `services/tests` (see `testpaths` in the root `pyproject.toml`).
 
-#### Testing Workflow
+### Dependency review (`dependency-review.yml`)
 
-The `tests.yml` workflow handles code quality checks and testing. This workflow:
+The `Dependency review` workflow runs on pull requests targeting `master`. It uses the dependency review action to scan changed dependency manifests for known vulnerabilities and always posts a summary comment in the pull request (`comment-summary-in-pr: always`).
 
-1. Sets up a Python environment
-2. Installs test dependencies (pytest, pytest-cov, flake8)
-3. Runs linting with flake8 to check for syntax errors and code style
-4. Runs pytest with coverage reporting
-5. Uploads test results as artifacts
+### PyPI Distribution (`pypi-dispatch.yml`)
 
-This workflow runs on every push to the develop and master branches, on pull requests, and can be triggered manually.
+The `PyPI Distribution` workflow handles Python distribution builds. It runs when releases are published and on manual `workflow_dispatch`. Dispatch inputs include:
 
-#### Master Release Pipeline
+- `packages` — space-separated build directories; the default builds `services` and `native`.
+- `publish_pypi` — publishes built distributions to PyPI; defaults to `false` and is separate from GitHub Release promotion.
+- `promote_release` — builds all release artifacts and publishes an immutable GitHub Release from the selected existing annotated version tag.
 
-The `release-pipeline.yml` workflow serves as the coordinator for all platform builds. When a new release is published or the workflow is manually triggered, it:
+It sets `PYTHON_VERSION: "3.13.5"` and runs jobs including `linux-candidate`, `candidate-gate`, `build-python-package`, `build-debian-package`, `fetch-sidecars`, `publish-release-assets`, and `verify-published-release`. Candidate jobs must never publish to PyPI themselves; promotion goes through the candidate gate.
 
-1. Runs the testing workflow to ensure code quality
-2. Extracts the version number from `setup.py`
-3. Triggers all platform-specific build workflows (Linux, Windows, PyPI)
-4. Creates a release summary report
-5. Uploads the summary as an artifact
+### Docker Release (`docker-release.yml`)
 
-This master workflow simplifies the release process and ensures all platforms are built with the same version.
+The `Docker Release` workflow publishes the headless server image to GitHub Container Registry. It runs after successful `Hybrid Runtime CI` runs on `master`, when releases are published, and on manual `workflow_dispatch` (with a `publish_image` input that defaults to `false`). Image tags include:
 
-#### Linux Build Workflow
+- `ghcr.io/capsize-games/airunner/airunner:linux-headless`
+- `ghcr.io/capsize-games/airunner/airunner:linux`
+- `ghcr.io/capsize-games/airunner/airunner:latest`
 
-The `linux-dispatch.yml` workflow handles building the Linux version of AI Runner and deploying it to itch.io. This workflow:
+At the time of writing, the `build-and-push` job is gated by an always-false condition and does not publish; the workflow file notes this as deferred.
 
-1. Builds the Docker image using the Dockerfile and Docker Buildx
-2. Pushes the Docker image to GitHub Container Registry with caching enabled
-3. Pulls the Docker image and runs it to build AI Runner
-4. Uses the Butler CLI to deploy the built application to itch.io
-5. Uploads build artifacts for easy access
+### Candidate and hardening workflows
 
-This workflow is triggered either manually via workflow_dispatch, when a new release is published, or by the master release pipeline.
+The remaining workflows validate specific release inputs on pull requests touching their paths and on manual dispatch:
 
-#### Windows Build Workflow
+- `CORE Debian candidate` (`core-debian-candidate.yml`) — `workflow_dispatch` only; can publish the tested CORE Debian package from an annotated version tag.
+- `CUDA native build bootstrap` (`cuda-build-image-inventory.yml`) — pull requests touching the workflow or the llama-cpp-python patch, plus manual dispatch.
+- `CUDA wheel notice-complete candidate` (`cuda-notice-complete-candidate.yml`) — pull requests touching the workflow or CUDA wheel inputs, plus manual dispatch.
+- `libzim candidate validation` (`libzim-candidate-validation.yml`) — manual dispatch and pull requests touching libzim candidate inputs.
+- `Runtime wheel hardening candidates` (`runtime-wheel-hardening.yml`) — pull requests touching the workflow or wheel-hardening inputs, plus manual dispatch.
+- `Triton redistributable subset candidate` (`triton-subset-candidate.yml`) — manual dispatch and pull requests touching Triton subset inputs.
 
-The `windows-dispatch.yml` workflow handles building the Windows version of AI Runner and deploying it to itch.io. This workflow:
+## Version management
 
-1. Sets up a Windows environment with Python 3.10
-2. Installs required dependencies, including PyInstaller and PyTorch with CUDA support
-3. Builds AI Runner using PyInstaller
-4. Creates the appropriate directory structure for itch.io deployment
-5. Downloads and sets up Butler CLI for Windows
-6. Deploys the built application to itch.io under the Windows channel
-7. Uploads build artifacts for easy access
+Each package carries its own release version in its `setup.py`:
 
-This workflow is also triggered either manually, when a new release is published, or by the master release pipeline.
+- `services/setup.py` — `_RELEASE_VERSION` (with `AIRUNNER_BUILD_VERSION` as an environment override for `VERSION`).
+- `native/setup.py` — `_RELEASE_VERSION` (same override mechanism).
 
-#### PyPI Workflow
+There is no repository-root `setup.py`; version extraction is per-package.
 
-The `pypi-dispatch.yml` workflow handles publishing the Python package to PyPI. This workflow:
+## Deployment targets
 
-1. Sets up a Python environment
-2. Builds the Python package
-3. Publishes the package to PyPI using GitHub's PyPI publish action
-4. Uploads package artifacts for archiving
+- **GitHub Container Registry (ghcr.io)** — the headless server image `ghcr.io/capsize-games/airunner/airunner:linux-headless` (see `Docker Release`).
+- **PyPI** — the `services` and `native` Python packages via `PyPI Distribution`.
+- **GitHub Releases** — release assets via `PyPI Distribution` promotion on an annotated version tag.
+- **Debian packages** — via `CORE Debian candidate` and `build-debian-package` in `PyPI Distribution`.
+- **systemd** — the headless server runs as a Linux system service using `deployment/systemd/` templates and `deployment/install_distributed.sh --role daemon`.
 
-This workflow is also triggered either manually, when a new release is published, or by the master release pipeline.
-
-#### Dependency Review Workflow
-
-The `dependency-review.yml` workflow performs security review of dependencies when pull requests are created. It:
-
-1. Scans the dependency manifest files
-2. Identifies known vulnerabilities in dependencies
-3. Comments a summary in the PR
-4. Optionally blocks merging if critical vulnerabilities are found
-
-### Build and Deployment Scripts
-
-Several scripts in the `package` directory manage the build and deployment process:
-
-- `build.sh`: The main build script run inside the Docker container for Linux builds. It installs dependencies, builds AI Runner using PyInstaller, and deploys to itch.io using Butler.
-- `dobuild.py`: A Python script that pulls the latest code, builds the package, and installs it in the Docker container.
-- `linux.itch.toml`: Configuration file for the Linux itch.io deployment.
-- `windows.itch.toml`: Configuration file for the Windows itch.io deployment.
-
-## Workflow
-
-1. When a new release is created or a manual build is triggered:
-   - The master release pipeline is triggered
-   - Tests are run to ensure code quality
-   - The pipeline coordinates builds for all platforms:
-     - For Linux builds:
-       - The Docker image is built or pulled from GitHub Container Registry
-       - The Docker container builds AI Runner using PyInstaller
-       - The built application is deployed to itch.io via Butler
-     - For Windows builds:
-       - The Windows runner environment is set up with dependencies
-       - AI Runner is built using PyInstaller
-       - The built application is deployed to itch.io via Butler
-     - The Python package is published to PyPI
-   - A release summary is generated and uploaded as an artifact
-
-2. For pull requests to the master branch:
-   - Tests are run to check for regressions
-   - Dependency vulnerabilities are checked
-   - Results are commented in the PR
-
-## Version Management
-
-Version numbers are extracted from the `setup.py` file and used for tagging releases on itch.io. The current version pattern follows semantic versioning (MAJOR.MINOR.PATCH).
-
-## Deployment Targets
-
-- **itch.io**: The built applications are deployed to itch.io under the project "capsizegames/ai-runner" with separate channels for each platform:
-  - Ubuntu Linux: `ubuntu` channel
-  - Windows: `windows` channel
-- **PyPI**: The Python package is published to PyPI with the name "airunner"
-
-## GitHub Container Registry
-
-AI Runner uses GitHub Container Registry (ghcr.io) to store and distribute the Docker image used for building the Linux application. This requires:
-
-- GitHub Personal Access Token (PAT) with appropriate permissions
-- Repository secrets for authentication
-
-## Environment Variables and Secrets
-
-The CI/CD pipeline requires several environment variables and secrets:
-
-- `BUTLER_API_KEY`: API key for itch.io deployment
-- `CR_PAT`: GitHub Container Registry Personal Access Token
-- `CR_REPO`: GitHub Container Registry repository
-- `CR_USERNAME`: GitHub Container Registry username
-- `ITCHIO_USERNAME`: itch.io username
-- `PYPI_API_TOKEN`: API token for PyPI publishing
-- `GITHUB_TOKEN`: GitHub token for workflow dispatch (automatically provided by GitHub)
+There is no itch.io deployment, Butler CLI usage, or per-platform desktop application build in the current pipeline.
 
 ## Troubleshooting
 
-If you encounter issues with the CI/CD pipeline, check the following:
+1. **Test failures** — check the `Hybrid Runtime CI` run logs for the failing job (`runtime-contract-tests`, `runtime-smoke`, or `packaging-gates`).
+2. **Docker build failures** — confirm the `Dockerfile` and the staged reviewed inputs; the release compose file requires the image reference to exist.
+3. **Dependency review blocks** — read the pull-request summary comment; it lists known-vulnerable versions in changed manifests.
+4. **Release promotion failures** — confirm the annotated version tag matches the source SHA using `scripts/check_release_identity.py` and that the candidate run completed successfully.
 
-1. **Test failures**: Check the GitHub Actions logs for test failures and fix any failing tests.
-2. **Docker build failures**: Ensure the Dockerfile is up-to-date and all dependencies are correctly specified.
-3. **GitHub Actions failures**: Check the GitHub Actions logs for specific error messages.
-4. **itch.io deployment issues**: Verify that the Butler API key is correct and that the itch.io project exists.
-5. **PyPI publishing problems**: Ensure the PyPI API token is valid and has the correct permissions.
-6. **Workflow coordination issues**: Make sure the master release workflow has the necessary permissions to trigger other workflows.
+## Notes on retired pipeline
 
-## Future Improvements
-
-Planned improvements for the CI/CD pipeline:
-
-1. Add more comprehensive automated testing 
-2. Add macOS builds for broader platform support 
-3. Implement automated semantic versioning
-4. Add status notifications for build progress (email, Slack, or Discord integration)
-5. Add performance regression testing
+Earlier descriptions of this page covered `tests.yml`, `release-pipeline.yml`, `linux-dispatch.yml`, `windows-dispatch.yml`, a `package/Dockerfile` with Ubuntu 22.04 / Python 3.10 / Qt, `setup.py` version extraction at the repository root, and itch.io deployment via Butler. Those workflows, files, and targets no longer exist in this repository. The Qt desktop GUI and paid desktop storefront are retired; this pipeline builds only the headless service.

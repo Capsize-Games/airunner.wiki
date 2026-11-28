@@ -1,138 +1,81 @@
 # Agent Management System
 
-The agents component provides tools for creating, configuring, and managing custom AI agents with specialized capabilities.
+The agents component (`services/src/airunner_services/agents/`) provides an in-process registry, router, and templates for specialized expert agents. Expert agents are specialized AI assistants that excel at specific tasks or domains. The daemon exposes agent state through its HTTP API; the registry and routers below are service-internal.
 
 ## Overview
 
-Custom agents allow users to create specialized AI assistants with:
-
-- **Custom System Prompts** - Define agent behavior and personality
-- **Tool Sets** - Select which tools the agent can use
-- **Templates** - Pre-configured agents for common tasks
-- **Persistence** - Agents stored in database for reuse
+- **ExpertAgent base class** (`expert_agent.py`) - abstract base class for specialized agents. Each agent declares its name, description, and a list of `AgentCapability` entries (name, description, keywords, priority).
+- **AgentRegistry** (`agent_registry.py`) - thread-safe registry for discovering and retrieving registered agents by name or capability.
+- **AgentRouter** (`agent_router.py`) - routes tasks to the best-matching registered agent.
+- **Templates** (`templates.py`) - predefined configurations in `AGENT_TEMPLATES` (`research`, `creative`, `custom`) with a default system prompt and recommended tool names.
+- **Expert agents** (`expert_agents/`) - shipped implementations (`creative_agent.py`, `research_agent.py`).
 
 ## Agent Templates
 
-Pre-configured templates for common use cases:
+`AGENT_TEMPLATES` in `services/src/airunner_services/agents/templates.py` defines three templates:
 
-| Template | Description | Tools |
-|----------|-------------|-------|
-| `coding` | Software development assistant | File operations, code execution |
-| `research` | Information gathering and analysis | Web search, document search |
-| `creative` | Content creation and storytelling | Text generation |
-| `calendar` | Scheduling and event management | Calendar tools |
+| Template | Description | Suggested tools |
+|----------|-------------|---------------|
+| `research` | Research assistant for finding and analyzing information | `search_web`, `read_file`, `search_files`, `recall_knowledge`, `extract_knowledge` |
+| `creative` | Creative writing and content generation specialist | `generate_image`, `write_file`, `read_file`, `search_files` |
 | `custom` | User-defined configuration | User-selected |
+
+Each template carries a `system_prompt` string and a `tools` list. Resolve one with `get_template(name)`; unknown names raise a `KeyError` naming the available templates.
 
 ## Creating Agents
 
-### Via LLM Tool
+```python
+from airunner_services.agents.templates import get_template, AgentTemplate
 
-The LLM can create agents using the `create_agent` tool:
-
-```
-User: "Create a coding assistant that helps with Python"
-AI: [calls create_agent(
-    name="python_helper",
-    system_prompt="You are an expert Python developer...",
-    tools=["read_file", "write_file", "run_command"],
-    template="coding"
-)]
+template = get_template("research")
+# template.system_prompt and template.tools come from the definition above
 ```
 
-### Via API
+For a custom agent, subclass `ExpertAgent` and register the instance with an `AgentRegistry`:
 
 ```python
-from airunner.components.agents.tools import AGENT_TOOLS
+from airunner_services.agents.agent_registry import AgentRegistry
+from airunner_services.agents.expert_agent import ExpertAgent
 
-create_tool = AGENT_TOOLS[0]  # CreateAgentTool
-result = create_tool._run(
-    name="code_helper",
-    system_prompt="You are an expert Python developer",
-    tools=["read_file", "write_file", "run_command"],
-    template="coding"
-)
+registry = AgentRegistry()
+registry.register(my_agent_instance)  # raises ValueError on duplicate names
 ```
 
-## Agent Tools
-
-### create_agent
-
-Create a new custom agent.
-
-**Parameters:**
-- `name` (str): Unique agent identifier
-- `system_prompt` (str): Custom system prompt
-- `description` (str, optional): Agent description
-- `tools` (list[str], optional): List of tool names
-- `template` (str, default="custom"): Template to use
-
-### configure_agent
-
-Modify existing agent configuration.
-
-**Parameters:**
-- `agent_id` (int): ID of agent to modify
-- `name` (str, optional): New name
-- `description` (str, optional): New description
-- `system_prompt` (str, optional): New system prompt
-- `tools` (list[str], optional): New tool list
-
-### list_agents
-
-List all available agents with filtering.
-
-**Parameters:**
-- `template` (str, optional): Filter by template type
-- `include_disabled` (bool): Include disabled agents
-
-### delete_agent
-
-Remove an agent from the system.
-
-**Parameters:**
-- `agent_id` (int): ID of agent to delete
-
-## Using Agents
-
-### Switching Agents
-
-```
-User: "Switch to my research agent"
-AI: [calls switch_agent(name="research_agent")]
-```
-
-### Agent Conversations
-
-Each agent maintains its own conversation context:
+## Registry API
 
 ```python
-# Agent-specific conversation
-agent.chat("Help me write a Python script")
-
-# Switch context
-agent_manager.switch_to("research_agent")
+registry.register(agent)                       # ValueError if name already registered
+registry.unregister(agent_name)                # KeyError if name not found
+registry.get(agent_name)                       # ExpertAgent or None
+registry.list_agents()                         # names of registered agents
+registry.list_agents_by_capability("research") # agents matching a capability
 ```
+
+## Agent Runtime Records
+
+Agent sessions, runs, tasks, messages, and tool calls are persisted under `services/src/airunner_services/agents/runtime/` (for example `agent_run_record.py`, `agent_task_record.py`, `agent_tool_call_record.py`, `agent_role.py`). These records are the service-side state for agent coordination; the HTTP surface for them is provided by the daemon API routes.
 
 ## Database Storage
 
-Agents are persisted in the SQLite database:
+Custom agent definitions are persisted in the `agent_configs` table (`services/src/airunner_services/database/models/agent_config.py`):
 
-```sql
-CREATE TABLE agents (
-    id INTEGER PRIMARY KEY,
-    name VARCHAR(255) UNIQUE,
-    description TEXT,
-    system_prompt TEXT,
-    template VARCHAR(50),
-    tools JSON,
-    enabled BOOLEAN DEFAULT TRUE,
-    created_at DATETIME,
-    updated_at DATETIME
-);
+```python
+class AgentConfig(BaseModel):
+    __tablename__ = "agent_configs"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(255), nullable=False, unique=True, index=True)
+    description = Column(Text, nullable=True)
+    system_prompt = Column(Text, nullable=False)
+    tools = Column(Text, nullable=True)  # comma-separated; see tool_list property
+    template = Column(String(50), nullable=False, default="custom", index=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    is_active = Column(Integer, nullable=False, default=1, index=True)
 ```
+
+The `tool_list` property parses `tools` into a list and writes it back as a comma-separated string. `to_dict()` serializes the full record including `is_active` as a boolean.
 
 ## See Also
 
-- [Mode-Based Architecture](Mode-Based-Architecture.md) - Intelligent routing
-- [Tools](Tools.md) - Available tools for agents
-- [Architecture](Architecture.md) - System design
+- [Tool-Agent-System.md](Tool-Agent-System.md) - Tool registry, workflow state, and agent system
+- [Architecture.md](Architecture.md) - System design

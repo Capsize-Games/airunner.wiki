@@ -1,50 +1,44 @@
 # Using AI Runner with RAG (Retrieval-Augmented Generation)
 
-AI Runner provides a Retrieval-Augmented Generation (RAG) system that allows you to enhance your AI's responses with knowledge from your own documents.
+AI Runner provides Retrieval-Augmented Generation (RAG) that enhances responses with knowledge from ingested documents.
 
 > **Note**: For long-term memory and fact retention, see the [Knowledge System](Knowledge-System.md) documentation.
 
 ## How RAG Works in AI Runner
 
-AI Runner uses a keyword-based retrieval system to find relevant information in your documents. When you ask a question, the system:
+RAG uses embedding-based retrieval: documents are indexed with an embedding model, and search returns the most relevant passages for a query. Knowledge files are also indexed so stored facts can be retrieved.
 
-1. Extracts keywords from your query
-2. Searches the index for documents containing those keywords
-3. Retrieves the most relevant passages
-4. Uses those passages to generate a more informed response
+Documents are loaded into memory before they can be searched. `rag_search` only searches loaded documents; documents must be loaded or indexed first.
 
 ## RAG vs Knowledge System
 
-AI Runner provides two complementary systems for enhancing LLM responses:
-
-- **RAG Search** (this page): Retrieves relevant passages from ingested documents (PDFs, text files, etc.) to answer questions based on your document library
-- **[Knowledge System](Knowledge-System.md)**: Stores specific facts learned from conversations in a database for long-term memory and personalization
+- **RAG Search** (this page): Retrieves relevant passages from ingested documents (PDFs, text files, etc.) for document-based Q&A
+- **[Knowledge System](Knowledge-System.md)**: Stores specific facts learned from conversations for long-term memory and personalization
 
 Use RAG for document-based Q&A and the Knowledge System for remembering user-specific facts and preferences.
 
-## Performance Optimizations
-
-RAG search in AI Runner has been optimized for performance:
-
-- **Caching of keyword extraction**: Previously extracted keywords are cached to avoid redundant processing
-- **Throttled index refreshing**: The index is only refreshed after a certain time interval (5 minutes) to avoid excessive processing during multiple searches
-- **Batched document processing**: Documents are processed in batches for more efficient indexing
-- **Progress reporting**: Long-running operations show progress indicators
-- **Performance timing**: Key operations are timed to help identify bottlenecks
-
 ## Using RAG with Your Documents
 
-To use RAG with your own documents:
+There is no desktop interface; ingestion is through the service API and tools:
 
-1. Add documents in the AI Runner interface
-2. The system will automatically index them
-3. When chatting with your AI, it will now use these documents to enhance its responses
+- `rag_search` - Search loaded documents for a query
+- `search_knowledge_base_documents` - Search registered knowledge-base document names and paths
+- `save_to_knowledge_base` - Save a document to the knowledge base
+
+Loaded documents are exposed through the RAG service interface:
+
+- `load_file_into_rag` - Load one file into the index
+- `load_html_into_rag` - Load one HTML string into the index
+- `load_bytes_into_rag` - Load raw document bytes into the index
+- `index_all_documents` - Index every active document
+- `search(query, k=3)` - Return up to `k` retrieved document chunks
+
+Source: `services/src/airunner_services/llm/rag_service.py` and `services/src/airunner_services/llm/tools/rag_tools.py`.
 
 ## Troubleshooting
 
-If RAG search seems slow:
+If RAG search returns nothing:
 
-- Reduce the number of documents in your index
-- Use smaller documents or break large documents into smaller chunks
-- Ensure your documents are properly formatted
-- Check the logs for any error messages related to indexing
+- Ensure documents are loaded or indexed before searching
+- Reduce the number of documents or split large documents into smaller chunks
+- Check the logs for errors related to indexing or the embedding model

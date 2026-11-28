@@ -1,58 +1,51 @@
-![image](https://github.com/user-attachments/assets/1249c794-d86c-4452-8cb3-ad21d761e32a)
+AI Runner is a headless model-worker service written in Python. It ships a daemon and a FastAPI HTTP/WebSocket API in `services/` plus a native launcher in `native/`. Other applications such as airunnerweb consume it over HTTP/WebSocket. There is no desktop GUI: the Qt desktop application and the paid desktop storefront are retired.
 
-AI Runner is a desktop application written in Python with PySide6. It can be packaged with PyInstaller for both Linux and Windows, run from source, or used as a library with your own applications.
+This repository contains the headless service. The shared contracts and settings package [`airunner-common`](https://github.com/Capsize-Games/airunner-common) is a separate repository, as is [`airunner-native`](https://github.com/Capsize-Games/airunner-native), which builds and publishes the llama.cpp and whisper.cpp sidecars.
 
-This wiki contains detailed installation and usage information about AI Runner.
+This wiki documents installation, configuration, and API use.
 
 ## Quick Start
 
-```bash
-# One-line install
-curl -sSL https://raw.githubusercontent.com/Capsize-Games/airunner/develop/install.sh | bash
+Requires Python 3.13.3 or newer. The Linux CUDA profile uses the CUDA 12.9 PyTorch stack (see [`services/setup.py`](https://github.com/Capsize-Games/airunner/blob/master/services/setup.py) and the root [`README.md`](https://github.com/Capsize-Games/airunner/blob/master/README.md)).
 
-# Or via pip
-pip install airunner[all]
-airunner-setup
-airunner
+```bash
+# Contributor checkout (requires dependencies available from an approved source)
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -e "./services[development]" -e ./native
+
+# Start the headless service (binds 127.0.0.1:8080 by default)
+airunner-headless
+curl http://127.0.0.1:8080/health
 ```
+
+The published package is `airunner-services`. The legacy `desktop` extra name does not install a GUI. The vendor-bearing extras (`all`, `headless`, `desktop`, `tts-python`, and related aggregates) depend on the paused `airunner-tts-vendor` distribution and are not available from the configured public indexes; the `linux-release` profile excludes that vendor. See the root README "Install and dependency status" before installing.
 
 ## Documentation
 
 ### Getting Started
-- **[Installation](Installation-instructions.md)** - Get started with AI Runner
-- **[AI Runner Manual](AI-Runner-Manual.md)** - Complete user guide
+- **[Installation](Installation-instructions.md)** - Install and run the headless service
+- **[AI Runner Manual](AI-Runner-Manual.md)** - API-centered operator guide
 - **[FAQ](FAQ.md)** - Frequently asked questions
-- **[Settings](Settings.md)** - Configuration options
+- **[Settings](Settings.md)** - Configuration options and environment variables
+- **[Deployment](Deployment.md)** - Docker, systemd, and reverse-proxy deployment
 
-### Key Features
-- **[Stable Diffusion](Stable-Diffusion.md)** - Image generation with SDXL and FLUX
-- **[LLM Chat](AI-Runner-Manual.md#llm-chat)** - Conversational AI with LangGraph workflows
+### Services and APIs
+- **[Architecture](Architecture.md)** - System design and components
+- **[Database](Database.md)** - Database schema and migrations
+- **[Model Management](Model-Management.md)** - Hardware detection and backend selection
+- **[Tool & Agent System](Tool-Agent-System.md)** - Tool and agent architecture
+- **[Mode-Based Architecture](Mode-Based-Architecture.md)** - Routing to specialized agents
+- **[Agents](Agents.md)** - Custom AI agents
+- **[Tools](Tools.md)** - LLM tool calling
+- **[Workflows](Workflows.md)** - Workflow templates
 - **[Knowledge System](Knowledge-System.md)** - Long-term memory and fact retention
 - **[RAG Search](Rag-Search.md)** - Document-based knowledge retrieval
-- **[Text-to-Speech](Text‐to‐Speech.md)** - Convert text to natural-sounding speech
-- **[Fine-Tuning](Fine-Tuning.md)** - Customize models to match specific styles
-
-### AI Agents & Tools
-- **[Tool & Agent System](Tool-Agent-System.md)** - Complete tool/agent architecture
-- **[Mode-Based Architecture](Mode-Based-Architecture.md)** - Intelligent routing to specialized agents
-- **[Agents](Agents.md)** - Create and manage custom AI agents
-- **[Tools](Tools.md)** - LLM tool calling (search, knowledge, utilities)
-- **[Workflows](Workflows.md)** - Node-based workflow templates
+- **[Text-to-Speech](Text‐to‐Speech.md)** - Speech synthesis
+- **[Fine-Tuning](Fine-Tuning.md)** - Model customization workflows
 
 ### Developer Resources
-- **[Architecture](Architecture.md)** - System design and components
 - **[Development](Development.md)** - Contributing to AI Runner
-- **[Deployment](Deployment.md)** - Server deployment and systemd services
-- **[Model Management](Model-Management.md)** - Hardware detection and quantization
-- **[Database](Database.md)** - Database schema and migrations
-
-### Extending AI Runner
-- **[Plugins](Plugins.md)** - Create custom plugins
-- **[Extensions](Extensions.md)** - Extension system
-- **[Filters](Filters.md)** - Image filters and effects
-
-### Performance & Testing
-- **[Performance Optimizations](Performance-Optimizations.md)** - Speed and memory tips
+- **[Performance Optimizations](Performance-Optimizations.md)** - Speed and memory notes
 - **[Evaluation Testing](Evaluation-Testing-Strategy.md)** - LLM evaluation framework
 - **[CI/CD Pipeline](CI-CD-Pipeline.md)** - Continuous integration
 

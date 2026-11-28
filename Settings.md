@@ -1,234 +1,182 @@
 ## AI Runner Settings
 
-This page documents the default settings used by AI Runner. These values can be customized by editing `settings.py` or setting the corresponding environment variables (unless otherwise stated) before launching the application.
+Configuration is layered: environment variables and the shared contracts
+package `airunner-common` supply defaults, the daemon config supplies the
+runtime layout, and the local INI file at
+`<base>/config/settings.ini` stores service-owned settings (read and
+written by `services/src/airunner_services/config/local_settings_store.py`).
+The standardized runtime layout (`runtime/configs`, `runtime/logs`,
+`runtime/sockets`, `cache`, `models`) is resolved by
+`services/src/airunner_services/config/runtime_layout.py`.
 
----
+Base paths resolve in this order: explicit argument, then the
+`AIRUNNER_*` environment override, then the default under
+`~/.local/share/airunner` (`AIRUNNER_BASE_PATH`, also mirrored to
+`AIRUNNER_DATA_DIR`).
+
+There is no settings GUI. The color, theme, brush, and file-dialog
+entries from the retired desktop app are not settings in the headless
+service and are omitted here.
+
+--- 
+
+## Paths
+
+**`AIRUNNER_BASE_PATH` / `AIRUNNER_DATA_DIR`**
+- **Default:** `~/.local/share/airunner`
+- **Description:** Base directory for runtime data, models, database, caches, and logs.
+
+**`AIRUNNER_RUNTIME_ROOT`**
+- **Default:** `<base>/runtime`
+- **Description:** Root for managed runtime files (configs, logs, sockets).
+
+**`AIRUNNER_RUNTIME_CONFIG_DIR` / `_LOG_DIR` / `_SOCKET_DIR`**
+- **Defaults:** `<base>/runtime/configs`, `logs`, `sockets`.
+- **Description:** Daemon and sidecar config, log, and socket directories.
+
+**`AIRUNNER_CACHE_DIR` / `AIRUNNER_MODEL_DIR`** (also `HF_HOME`, `TRANSFORMERS_CACHE`)
+- **Defaults:** `<base>/cache` and `<base>/models`.
+- **Description:** Runtime caches (including the Hugging Face cache) and model storage.
+
+**`AIRUNNER_DAEMON_CONFIG`**
+- **Default:** `<base>/runtime/configs/daemon.yaml`
+- **Description:** Daemon config the headless supervisor clones for a session.
+
+**`AIRUNNER_DB_URL`** (via `AIRUNNER_DATABASE_URL`)
+- **Description:** SQLAlchemy database URL. Defaults to SQLite at
+  `<base>/data/airunner.db` (`airunner.dev.db` in dev). PostgreSQL is
+  supported only by the full Linux release profile.
+
+--- 
+
+## Server and Authentication
+
+**`AIRUNNER_API_KEY`**
+- **Description:** When set, callers must pass it via `X-API-Key` or
+  `Authorization: Bearer <key>`. Required to bind to a non-loopback host.
+
+**`AIRUNNER_HTTP_HOST` / `AIRUNNER_HTTP_PORT`**
+- **Defaults:** `127.0.0.1` and `8080` (11434 in `--ollama-mode`).
+- **Description:** Headless bind address and external API port. `no
+  PREFETCH` equivalents etc. resolve through the headless parser.
+
+**`AIRUNNER_INSECURE_NO_AUTH` / `--insecure-no-auth`**
+- **Description:** Disables API authentication. Not for network exposure.
+
+**`AIRUNNER_HEADLESS`**, **`AIRUNNER_HEADLESS_SERVER_HOST` / `_PORT`**
+- **Description:** Headless mode and server host/port. The systemd unit
+  sets `AIRUNNER_HEADLESS=1` and loopback `AIRUNNER_RUNTIME_BIND_HOST=127.0.0.1`.
+
+**`AIRUNNER_LOG_LEVEL`**
+- **Default:** `INFO`.
+- **Description:** Daemon log level.
+
+--- 
+
+## Services and Models
+
+**`AIRUNNER_LLM_ON`**, **`AIRUNNER_TTS_ON`**, **`AIRUNNER_STT_ON`**, **`AIRUNNER_SD_ON`**
+- **Description:** Service enablement flags (`AIRUNNER_LLM_ON` defaults to
+  `0` in the library, `1` in the packaged systemd unit).
+
+**`AIRUNNER_LLM_MODEL_PATH`**, **`AIRUNNER_ART_MODEL_PATH`**,
+**`AIRUNNER_TTS_MODEL_PATH`**, **`AIRUNNER_STT_MODEL_PATH`**
+- **Description:** Model paths to preload; each also enables its service.
+
+**`AIRUNNER_NO_PRELOAD`** (default `1`) / **`AIRUNNER_PRELOAD`**
+- **Description:** Load models on first request (default) or at startup.
 
 **`AIRUNNER_DEFAULT_LLM_HF_PATH`**
-- **Default:** `w4ffl35/Ministral-8B-Instruct-2410-doublequant`  
-- **Description:** Default path to the Hugging Face LLM model.
+- **Description:** Default Hugging Face LLM path (or `AIRUNNER_LLM_MODEL_PATH`
+  for compatibility). Currently unset by default; the built-in catalog
+  default is `Qwen/Qwen3.5-9B`.
 
 **`AIRUNNER_DEFAULT_STT_HF_PATH`**
-- **Default:** `openai/whisper-tiny`  
-- **Description:** Default Hugging Face model path for speech-to-text (STT).
+- **Default:** `Systran/faster-distil-whisper-large-v3` with
+  `AIRUNNER_DEFAULT_STT_MODEL_FILENAME=ggml-large-v3.bin`.
+- **Description:** Default speech-to-text model. (The retired `openai/whisper-tiny`
+  default no longer applies.)
 
-**`AIRUNNER_DEFAULT_IMAGE_SYSTEM_PROMPT`**
-- **Default:** Long JSON-replacement instruction string  
-- **Description:** Prompt used by the image description LLM to transform attribute PLACEHOLDERs based on input JSON.
+**`AIRUNNER_ART_ENABLED`** (default `1`); **`AIRUNNER_ART_MODEL_PATH`**; **`AIRUNNER_ART_MODEL_VERSION`**
+- **Description:** Art enablement, art model path, and preferred version (falls back to the installed scan, defaulting to `Z-Image Turbo`).
 
-**`AIRUNNER_DEFAULT_IMAGE_LLM_GUARDRAILS`**
-- **Default:** Safety-focused instructions  
-- **Description:** Guardrails to prevent the generation of unsafe, illegal, or offensive image prompts.
+--- 
 
-**`AIRUNNER_DEFAULT_RAG_SEARCH_SYSTEM_PROMPT`**
-- **Description:** Prompt used to guide the LLM for ebook/document RAG-style search.
+## LLM Behavior and Prompts
 
-**`AIRUNNER_DEFAULT_APPLICATION_COMMAND_SYSTEM_PROMPT`**
-- **Description:** Prompt that lets the LLM interpret user commands and map them to system actions.
+All LLM settings are environment variables consumed by the shared
+package; the headless service reads them at startup. Representative
+variables: `AIRUNNER_LLM_AGENT_MAX_FUNCTION_CALLS` (default `5`),
+`AIRUNNER_LLM_AGENT_UPDATE_MOOD_AFTER_N_TURNS` (default `3`),
+`AIRUNNER_LLM_AGENT_SUMMARIZE_AFTER_N_TURNS` (default `5`),
+`AIRUNNER_LLM_PERFORM_ANALYSIS` (default `1`),
+`AIRUNNER_LLM_PERFORM_CONVERSATION_SUMMARY` (default `1`),
+`AIRUNNER_LLM_PERFORM_CONVERSATION_RAG` (default `1`),
+`AIRUNNER_LLM_USE_CHATBOT_MOOD` (default `1`),
+`AIRUNNER_LLM_USE_WEATHER_PROMPT` (default `1`),
+`AIRUNNER_LLM_USE_YARN` (default `0`), and prompt-template overrides
+`AIRUNNER_DEFAULT_*_SYSTEM_PROMPT` / guardrail variables. External LLM
+backends are opt-in: `AIRUNNER_LLM_USE_OPENROUTER` with
+`AIRUNNER_LLM_OPENROUTER_MODEL` / `AIRUNNER_LLM_OPENROUTER_API_KEY`, and
+`AIRUNNER_LLM_USE_OPENAI` with `AIRUNNER_LLM_OPENAI_API_KEY`.
 
-**`AIRUNNER_DEFAULT_UPDATE_MOOD_SYSTEM_PROMPT`**
-- **Description:** Prompt used to extract a single emotion from recent conversation history.
+--- 
 
-**`AIRUNNER_DEFAULT_SUMMARIZE_CHAT_SYSTEM_PROMPT`**
-- **Description:** Prompt for summarizing chat into a single concise sentence.
+## Image Generation
 
-**`AIRUNNER_DEFAULT_CHATBOT_SYSTEM_PROMPT`**
-- **Description:** Personality-specific prompt used to generate single-sentence dialogue for characters.
+**`AIRUNNER_DEFAULT_SCHEDULER`** (default `DPM++ 2M Karras`) and
+**`AIRUNNER_MIN_NUM_INFERENCE_STEPS_IMG2IMG`** (default `3`) remain in
+the shared settings, as do `AIRUNNER_MAX_SEED` (default `4294967295`) and
+optional `AIRUNNER_SD_DEFAULT_VAE_PATH`. The built-in art catalog default
+is Z-Image Turbo; the SDXL-era negative-prompt entries and ControlNet /
+LoRA entries are removed. Art uses `V6` v1 conventions: inference stereo
+steps etc. are validated by the runtime.
 
-**`AIRUNNER_DEFAULT_CHATBOT_GUARDRAILS_PROMPT`**
-- **Description:** Guardrails for chatbot responses to ensure ethical, respectful output.
+--- 
 
----
+## Art Providers (Muse)
 
-## Default File Paths
+**`MODEL_API_KEY`**; **`AIRUNNER_MUSE_BASE_URL`** (default
+`https://api.meta.ai/v1`), **`AIRUNNER_MUSE_MODEL`** (default
+`muse-image-1.0`), **`AIRUNNER_MUSE_TIMEOUT_S`**,
+**`AIRUNNER_MUSE_MAX_IMAGE_BYTES`**, **`AIRUNNER_MUSE_MAX_IMAGES_PER_JOB`**
+(default `8`). See `docs/art-providers.md`.
 
-These are default folders for various types of input/output and model data.
+--- 
 
-**`AIRUNNER_BASE_PATH`**
-- **Default:** `~/.local/share/airunner`  
-- **Description:** Base directory for AI Runner persistent data.
+## Content Policy
 
----
+**`AIRUNNER_CONTENT_POLICY_MODE`**: `disabled` (default) or `enforce`.
+**`AIRUNNER_CONTENT_SAFETY_ENFORCE_SIGNED`**: `1`/`true`/`yes`/`on` for
+signed bundled policy (accepts `1`, `true`, `yes`, `on` as true and `0`,
+`false`, `no`, `off` as false).
 
-## Image Generation Settings
+--- 
 
-**`AIRUNNER_PHOTO_REALISTIC_NEGATIVE_PROMPT`**
-- **Description:** Used to exclude non-photographic elements when generating photo-style images.
+## TTS
 
-**`AIRUNNER_ILLUSTRATION_NEGATIVE_PROMPT`**
-- **Description:** Used to exclude photo-realistic elements when generating illustrations.
+**`AIRUNNER_TTS_MODEL_TYPE`** selects the renderer. The headless eSpeak
+CLI renderer is explicit (`model_type=Espeak` on `POST /api/v1/tts/synthesize`).
+OpenVoice/Melo are deferred from the `linux-release` profile.
 
-**`AIRUNNER_SD_DEFAULT_VAE_PATH`**
-- **Description:** Optional override path for custom VAE when using Stable Diffusion.
+--- 
 
-**`AIRUNNER_DEFAULT_SCHEDULER`**
-- **Default:** `DPM++ 2M Karras`  
-- **Description:** Default image generation scheduler.
+## Identity and Links
 
-**`AIRUNNER_MIN_NUM_INFERENCE_STEPS_IMG2IMG`**
-- **Default:** `3`  
-- **Description:** Minimum steps allowed for image-to-image generation.
+**`AIRUNNER_ORGANIZATION`** (default `Capsize LLC`),
+**`AIRUNNER_APPLICATION_NAME`** (default `AI Runner`),
+`AIRUNNER_BUG_REPORT_LINK`, `AIRUNNER_VULNERABILITY_REPORT_LINK`,
+`AIRUNNER_DISCUSSIONS_URL`.
 
-**`AIRUNNER_MAX_SEED`**
-- **Default:** `4294967295`  
-- **Description:** Maximum random seed value used in image generation.
-
-**`AIRUNNER_VALID_IMAGE_FILES`**
-- **Default:** `"Image Files (*.png *.jpg *.jpeg)"`
-- **Description:** The types of images that the GUI file system is allowed to work with.
-
-
-**`AIRUNNER_ART_ENABLED`**
-- **Default:** `"1"` (true)
-- **Description:** Toggle whether or not AI art (Stable Diffusion) is enabled.
-
----
-
-## Color & Theme Settings
-
-These values define default colors and theme names.
-
-**`AIRUNNER_DEFAULT_BRUSH_PRIMARY_COLOR`**
-- **Default:** `#99C1F1`
-
-**`AIRUNNER_DEFAULT_BRUSH_SECONDARY_COLOR`**
-- **Default:** `#000000`
-
-**`AIRUNNER_STATUS_ERROR_COLOR`**
-- **Default:** `#ff0000`
-
-**`AIRUNNER_STATUS_NORMAL_COLOR_LIGHT`**
-- **Default:** `#000000`
-
-**`AIRUNNER_STATUS_NORMAL_COLOR_DARK`**
-- **Default:** `#ffffff`
-
-**`AIRUNNER_DARK_THEME_NAME`**
-- **Default:** `dark_theme`
-
-**`AIRUNNER_LIGHT_THEME_NAME`**
-- **Default:** `light_theme`
-
----
-
-## Miscellaneous
-
-**`AIRUNNER_BUG_REPORT_LINK`**
-- **Description:** GitHub issue link for reporting bugs.
-
-**`AIRUNNER_VULNERABILITY_REPORT_LINK`**
-- **Description:** GitHub security advisory link for reporting vulnerabilities.
-
-**`AIRUNNER_DISCORD_URL`**
-- **Description:** Optional Discord invite URL.
-
-**`AIRUNNER_SLEEP_TIME_IN_MS`**
-- **Default:** `50`  
-- **Description:** Delay used in some background processing loops.
-
-**`AIRUNNER_DB_URL`**
-- **Default:** SQLite path in user directory  
-- **Description:** Full SQLAlchemy connection string for app database.
-
----
-
-## LLM Behavior Control
-
-**`AIRUNNER_LLM_AGENT_MAX_FUNCTION_CALLS`**
-- **Default:** `5`  
-- **Description:** Maximum function calls an agent can perform before stopping.
-
-**`AIRUNNER_LLM_AGENT_UPDATE_MOOD_AFTER_N_TURNS`**
-- **Default:** `3`  
-- **Description:** Controls how often mood updates happen.
-
-**`AIRUNNER_LLM_AGENT_SUMMARIZE_AFTER_N_TURNS`**
-- **Default:** `5`  
-- **Description:** Frequency of chat summarization.
-
-**`AIRUNNER_LLM_PERFORM_ANALYSIS`**
-- **Default:** `"1"` (True)
-- **Description:** Allow mood and sentiment analysis
-
-**`AIRUNNER_LLM_PERFORM_CONVERSATION_SUMMARY`**
-- **Default:** `"1"` (True)
-- **Description:** Allow conversation summaries.
-
-**`AIRUNNER_LLM_PERFORM_CONVERSATION_RAG`**
-- **Default:** `"1"` (True)
-- **Description:** Allow RAG on conversations.
-
-**`AIRUNNER_LLM_PRINT_SYSTEM_PROMPT`**
-- **Default:** `"0"` (False)
-- **Description:** Allow conversation summaries.
-
-**`AIRUNNER_LLM_OPENAIROUTER_MODEL`**
-- **Default:** `"mistralai/mistral-7b-instruct:free"`
-- **Description:** The model path of the OpenRouter model you wish to use.
-
-**`AIRUNNER_LLM_USE_LOCAL`**
-- **Default:** `"1"` (True)
-- **Description:** Boolean that determines if you want to use an LLM running on your local hardware.
-
-**`AIRUNNER_LLM_USE_OPENROUTER`**
-- **Default:** `"0"` (False)
-- **Description:** Boolean that determines if you want to use an LLM running on OpenRouter API.
-
-**`AIRUNNER_LLM_OPENROUTER_API_KEY`**
-- **Default:** `""`
-- **Description:** Your OpenRouter API key (required if `AIRUNNER_LLM_USE_OPENROUTER` is True)
-
-**`AIRUNNER_LLM_USE_OPENAI`**
-- **Default:** `"0"` (False)
-- **Description:** Boolean that determines if you want to use an LLM runing on OpenAI API.
-
-**`AIRUNNER_LLM_OPENAI_API_KEY`**
-- **Default:** `""`
-- **Description:** Your OpenAI API key (required if `AIRUNNER_LLM_USE_OPENAI` is True)
-
-**`AIRUNNER_LLM_USE_WEATHER_PROMPT`**
-- **Default:** `"1"` (True)
-- **Description:** Boolean to enable / disable weather prompt usage by LLM. This will override chatbot weather prompt settings.
-
----
-
-## Identity
-
-**`AIRUNNER_ORGANIZATION`**
-- **Default:** `Capsize LLC`
-
-**`AIRUNNER_APPLICATION_NAME`**
-- **Default:** `AI Runner`
-
-**`AIRUNNER_MESSAGE_BACKEND`**
-- **Default:** `None`  
-- **Description:** Can be used to define a custom message routing backend.
-
----
-
-## Text-to-speech
-
-### OpenVoice settings
-
-**`AIRUNNER_ENABLE_OPEN_VOICE`**
-- **Default:** `"0"`
-- **Description:** Set to `"1"` to try experimental OpenVoice text-to-speech support
-
-**`AIRUNNER_TTS_SPEAKER_RECORDING_PATH=`**
-- **Default:** `""`
-- **Description:** Set path to an mp3 file containing a voice you want to clone (example `"~/Desktop/bob_ross.mp3"`)
-
----
+--- 
 
 ## Advanced Settings
 
-### Memory Preferences
-- **TF32 Mode**: Faster matrix multiplications on Ampere GPUs.
-- **Attention Slicing**: Reduces VRAM usage with minimal performance impact.
-- **Tile VAE**: Decodes large image batches with limited VRAM.
-- **Sequential CPU Offload**: Offloads weights to CPU for memory savings.
-- **ToMe Token Merging**: Merges redundant tokens for faster inference.
-
-### Export Preferences
-- **Metadata Options**: Includes prompt, negative prompt, scale, seed, and more.
-
+- **Memory:** `AIRUNNER_MEM_USE_ATTENTION_SLICING`, `..._VAE_SLICING`,
+  `..._TILED_VAE`, `..._CPU_OFFLOAD` / `..._SEQUENTIAL_CPU_OFFLOAD`,
+  `..._TOME_SD` (+ `..._TOME_SD_RATIO`), `..._SD_DEVICE` and per-service
+  devices, `AIRUNNER_DISABLE_FLASH_ATTENTION`, and `PYTORCH_CUDA_ALLOC_CONF`.
+- **Database:** `AIRUNNER_DB_NAME`, `AIRUNNER_DB_URL` /
+  `AIRUNNER_DATABASE_URL`.
+- **Logging:** `AIRUNNER_LOG_FILE`, `AIRUNNER_SAVE_LOG_TO_FILE` (default
+  `0`; systemd logs to stdout/stderr via `journalctl`).

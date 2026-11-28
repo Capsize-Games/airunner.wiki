@@ -1,74 +1,61 @@
-# 👽 LLM
+# Modules
 
-## 🤖 Chatbots
+AI Runner is a headless daemon and FastAPI service (`services/`). There is no Qt desktop GUI and no desktop storefront; other applications (such as airunnerweb) consume the service over HTTP and WebSocket. Importable code lives under `services/src/airunner_services/`.
 
-### Mood
-Chatbots analyze conversations to determine their mood based on context, personality, and user sentiment. This is achieved using a mood engine and prompts. The mood can shift dynamically during interactions, reflecting the tone and content of the conversation.
+## LLM
 
-### Conversation summary
-Conversations are summarized into concise overviews using a summary engine. These summaries help maintain context across sessions and provide a quick reference for past interactions.
+### Chatbots
 
-### Conversation indexing
-Conversations are indexed for efficient retrieval and analysis. This indexing is part of the Retrieval-Augmented Generation (RAG) system, enabling chatbots to reference past conversations and provide more informed responses.
+#### Mood
+Chatbots analyze conversations to determine their mood based on context, personality, and user sentiment. A mood engine and prompts drive dynamic mood shifts during interactions.
 
-### User data extraction
-Chatbots extract relevant user information from conversations, such as preferences, interests, and other metadata. This data is used to personalize interactions and improve the chatbot's understanding of the user.
+#### Conversation summary
+Conversations are summarized into concise overviews that help maintain context across sessions.
 
-### Weather
-Chatbots can integrate weather data into conversations using the Open-Meteo API. This feature requires the user to enable weather prompts and set their location in the settings. The chatbot can provide real-time weather updates and incorporate weather context into its responses.
+#### Conversation indexing
+Conversations are indexed for efficient retrieval as part of the Retrieval-Augmented Generation (RAG) system.
 
-## 📄 RAG
+#### User data extraction
+Chatbots extract relevant user information from conversations, such as preferences and interests, to personalize interactions.
+
+#### Weather
+Chatbots can incorporate weather data (Open-Meteo API) into responses when the user enables weather prompts and sets a location.
+
+## RAG
 
 ### Documents
-The RAG system allows chatbots to retrieve and reference information from user-provided documents. This feature supports various file formats, including PDF, Markdown, and EPUB.
+The RAG system retrieves and references information from user-provided documents, including PDF, Markdown, and EPUB formats.
 
 ### News
-Chatbots can access and summarize news articles using the RAG system. This enables them to provide up-to-date information and contextually relevant responses.
+Chatbots can access and summarize news articles through the RAG system.
 
 ### Conversations
-The RAG system indexes past conversations, allowing chatbots to reference them for context and continuity in ongoing interactions.
+The RAG system indexes past conversations so chatbots can reference them for context and continuity.
 
-# 📃➡️💬 Text-to-Speech
+## Text-to-Speech
 
-## espeak
-The eSpeak engine provides lightweight and fast text-to-speech capabilities. It supports multiple languages and is suitable for systems with limited resources. Users can adjust pitch, speed, and volume to customize the voice output.
+### eSpeak
+The headless TTS path uses the eSpeak NG CLI renderer. Speeds from 0.5 through 4.0 are accepted (1.0 maps to eSpeak rate 100); unknown voices or model types return 422. See `services/README.md` for the `POST /api/v1/tts/synthesize` request shape and `GET /api/v1/tts/voices` voice catalog.
 
-## SpeechT5
-SpeechT5 is a more advanced text-to-speech model that offers high-quality voice synthesis. It supports a wide range of languages and accents, making it ideal for applications requiring natural-sounding speech. Users can fine-tune the model for specific use cases.
+### SpeechT5 and OpenVoice
+OpenVoice is unavailable in the current Linux release profile (`linux-release` selects `tts-python-core`, which omits OpenVoice/Melo) and returns `503` when selected through the HTTP API.
 
-## Experimental
+## Speech-to-Text
 
-# 💬➡️📃 Speech-to-Text
+### Whisper
+Transcription uses the Whisper runtime (whisper.cpp sidecar, managed through the daemon runtime registry). Configuration lives in the `whisper_settings` model (`services/src/airunner_services/database/models/whisper_settings.py`).
 
-## Whisper
-Whisper is an advanced speech-to-text model developed by OpenAI. It supports multiple languages and can transcribe audio with high accuracy. Whisper is particularly effective for noisy environments and long-form audio transcription. Users can configure the model for real-time or batch processing.
+## Art
 
-# 🎨 Art
+### Z-Image
+The current image-generation runtime is Z-Image, under `services/src/airunner_services/art/managers/zimage/`. Model loading goes through the shared hardware-aware resource manager (`services/src/airunner_services/model_management/`).
 
-## Stable Diffusion
+### Providers
+Art generation selects its provider per request: `"local"` (the default) runs on the host, and `"muse"` calls the Meta image API. There is no silent fallback between providers. See `services/README.md` and `docs/art-providers.md` for the comparison table, privacy and error behavior, and `curl` examples.
 
-### Supported models
-AI Runner supports multiple versions of Stable Diffusion, including SDXL 1.0, and SDXL Turbo along with Flux.
+> Retired: Stable Diffusion / SDXL, ControlNet, and LoRA GUI pipelines were removed. Do not document SDXL, ControlNet, or the desktop art canvas as current behavior.
 
-### Text-to-Image
-The text-to-image feature allows users to generate images based on textual descriptions. Users can specify prompts, adjust parameters like resolution and style, and generate unique visuals.
+## Image Processing
 
-### Image-to-Image
-Image-to-image generation enables users to transform existing images into new ones. This feature supports style transfer, image enhancement, and creative modifications.
-
-### Inpaint / Outpaint
-Inpainting allows users to edit specific parts of an image while preserving the surrounding context. Outpainting extends the boundaries of an image, generating new content that blends seamlessly with the original.
-
-### Controlnet
-ControlNet provides advanced control over image generation by incorporating additional input data, such as sketches or segmentation maps. This feature is ideal for precise and guided image creation.
-
-### Prompt weighting
-Prompt weighting allows users to emphasize or de-emphasize specific parts of a prompt. This feature gives users finer control over the generated output, enabling more targeted and creative results.
-
-#### Prompt bridge
-The prompt bridge feature connects multiple prompts, allowing users to combine ideas and generate complex, multi-faceted images.
-
-# 🖼️ Image Processing
-
-## Filters
-AI Runner includes a comprehensive set of image filters for enhancing and transforming images. These filters range from basic adjustments to complex effects. See the [Filters documentation](Filters.md) for detailed information on available filters and their usage.
+### Filters
+Image filters are available for enhancing and transforming generated images. See the [Filters documentation](Filters.md) for details on available filters and their usage.

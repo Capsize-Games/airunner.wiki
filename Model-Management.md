@@ -1,15 +1,15 @@
 # Model Management System
 
-Universal model resource management for AI Runner. Provides centralized hardware detection, quantization selection, model registry, and memory allocation across all model types.
+The model management system provides centralized hardware detection, quantization selection, model registry, and memory tracking for the AI Runner service. It is part of the headless daemon; there is no desktop GUI.
 
 ## Overview
 
-The Model Management system handles:
+The system handles:
 
-- **Hardware Profiling** - Detect VRAM, RAM, and compute capabilities
-- **Quantization Strategy** - Select optimal quantization based on hardware
-- **Model Registry** - Database of supported models with requirements
-- **Memory Allocation** - Track and manage GPU/CPU memory usage
+- **Hardware Profiling** - Detect VRAM, RAM, and compute capability
+- **Quantization Strategy** - Select quantization based on hardware
+- **Model Registry** - Metadata for supported models with hardware requirements
+- **Memory Allocation** - Track VRAM/RAM allocation across loaded models
 
 ## Architecture
 
@@ -17,160 +17,95 @@ The Model Management system handles:
 
 | Component | Description |
 |-----------|-------------|
-| `HardwareProfiler` | Detects system resources (VRAM, RAM, compute capability) |
-| `QuantizationStrategy` | Selects optimal quantization for model+hardware |
-| `ModelRegistry` | Database of supported models with hardware requirements |
-| `MemoryAllocator` | Manages VRAM/RAM allocation across loaded models |
-| `ModelResourceManager` | Central coordinator for all model operations |
+| `HardwareProfiler` / `HardwareProfile` | Detects system resources (VRAM, RAM, compute capability) via torch, `nvidia-smi`, and `rocm-smi` |
+| `QuantizationStrategy` | Selects quantization for a model size and hardware profile |
+| `ModelRegistry` | Metadata for LLM, text-to-image, text-to-speech, and speech-to-text models |
+| `MemoryAllocator` | Tracks VRAM/RAM allocation for a hardware profile |
+| `ModelResourceManager` | Coordinates service-model unload/offload and memory checks |
 
-### Design Goals
-
-1. **Universal** - Works for all model types (LLM, SD, TTS, STT, Video)
-2. **Automatic** - Intelligent model and quantization selection
-3. **Memory-Safe** - Prevents OOM by tracking allocations
-4. **Provider-Agnostic** - Supports multiple providers (Mistral, Llama, etc.)
-5. **Extensible** - Easy to add new models and providers
+Source: `services/src/airunner_services/model_management/`. Torch-dependent pieces are imported lazily so the API can run without a torch installation.
 
 ## Usage
-
-### Basic Usage
-
-```python
-from airunner.components.model_management import ModelResourceManager
-from airunner.components.model_management.model_registry import ModelProvider, ModelType
-from airunner.components.model_management.quantization_strategy import QuantizationLevel
-
-# Get singleton instance
-manager = ModelResourceManager()
-
-# Auto-select best model for hardware
-model = manager.select_best_model(
-    provider=ModelProvider.MISTRAL,
-    model_type=ModelType.LLM
-)
-
-# Prepare for loading with auto quantization
-metadata, quantization, allocation = manager.prepare_model_loading(
-    model_id="mistralai/Ministral-8B-v0.1"
-)
-
-# Or with manual quantization preference
-metadata, quantization, allocation = manager.prepare_model_loading(
-    model_id="mistralai/Magistral-23B-v0.1",
-    preferred_quantization=QuantizationLevel.INT4
-)
-
-# After unloading model
-manager.cleanup_model(model_id)
-
-# Check memory pressure
-if manager.check_memory_pressure():
-    # Unload some models
-    pass
-```
 
 ### Hardware Detection
 
 ```python
-from airunner.components.model_management import HardwareProfiler
+from airunner_services.model_management import HardwareProfiler
 
 profiler = HardwareProfiler()
-
-# Get system info
-print(f"VRAM: {profiler.vram_gb} GB")
-print(f"RAM: {profiler.ram_gb} GB")
-print(f"CUDA Compute: {profiler.cuda_compute}")
-print(f"GPU Name: {profiler.gpu_name}")
+profile = profiler.get_profile()
+print(f"VRAM: {profile.total_vram_gb} / {profile.available_vram_gb} GB")
+print(f"RAM: {profile.total_ram_gb} / {profile.available_ram_gb} GB")
+print(f"CUDA Compute: {profile.cuda_compute_capability}")
 ```
 
 ### Quantization Selection
 
 ```python
-from airunner.components.model_management.quantization_strategy import (
+from airunner_services.model_management import (
+    HardwareProfiler,
     QuantizationStrategy,
-    QuantizationLevel
 )
 
 strategy = QuantizationStrategy()
-
-# Get recommended quantization for model size and available VRAM
-quant = strategy.recommend(
+config = strategy.select_quantization(
     model_size_gb=14.0,
-    available_vram_gb=12.0
+    hardware=HardwareProfiler().get_profile(),
 )
-# Returns: QuantizationLevel.INT4
+print(config.level, config.estimated_memory_gb)
+```
+
+### Model Registry
+
+```python
+from airunner_services.model_management import ModelRegistry
+
+registry = ModelRegistry()
+print(registry.get_model("Qwen/Qwen3.5-9B"))
+print(registry.list_models())
+```
+
+### Memory Management
+
+```python
+from airunner_services.model_management import ModelResourceManager
+
+manager = ModelResourceManager()
+print(manager.check_memory_pressure())
 ```
 
 ## Model Types
 
 | Type | Description |
 |------|-------------|
-| `LLM` | Large Language Models (text generation) |
-| `SD` | Stable Diffusion (image generation) |
-| `TTS` | Text-to-Speech |
-| `STT` | Speech-to-Text |
-| `EMBEDDING` | Embedding models for RAG |
-| `VIDEO` | Video generation models |
+| `LLM` | Large Language Models |
+| `TEXT_TO_IMAGE` | Image generation models |
+| `TEXT_TO_SPEECH` | Text-to-speech models |
+| `SPEECH_TO_TEXT` | Speech-to-text models |
 
 ## Quantization Levels
 
-| Level | Bits | Memory Reduction | Quality Impact |
-|-------|------|------------------|----------------|
-| `FP32` | 32 | 0% | None |
-| `FP16` | 16 | 50% | Minimal |
-| `BF16` | 16 | 50% | Minimal |
-| `INT8` | 8 | 75% | Low |
-| `INT4` | 4 | 87.5% | Moderate |
-| `GGUF_Q4` | ~4 | 87.5% | Moderate |
-| `GGUF_Q8` | ~8 | 75% | Low |
+| Level | Description |
+|-------|-------------|
+| `NONE` | Full precision (FP32) |
+| `FLOAT16` | Half precision (FP16) |
+| `BFLOAT16` | Brain float 16 (BF16) |
+| `INT8` | 8-bit quantization |
+| `INT4` | 4-bit quantization |
+| `INT2` | 2-bit quantization |
 
 ## Model Providers
 
 Supported model providers:
 
 - **Mistral** - Mistral AI models
-- **Meta** - Llama models
+- **OpenAI** - OpenAI models (including Whisper)
 - **Qwen** - Qwen models
-- **StabilityAI** - Stable Diffusion models
-- **OpenAI** - Whisper models
-- **Custom** - User-added models
-
-## Memory Management
-
-### Checking Available Memory
-
-```python
-manager = ModelResourceManager()
-
-# Get current memory status
-status = manager.get_memory_status()
-print(f"VRAM Used: {status.vram_used_gb} / {status.vram_total_gb} GB")
-print(f"RAM Used: {status.ram_used_gb} / {status.ram_total_gb} GB")
-```
-
-### Memory Pressure Handling
-
-```python
-# Check if under memory pressure
-if manager.check_memory_pressure(threshold=0.9):
-    # Unload least recently used model
-    manager.unload_lru_model()
-```
-
-## Configuration
-
-### Environment Variables
-
-```bash
-# Force specific quantization
-export AIRUNNER_FORCE_QUANTIZATION=int4
-
-# Disable auto quantization
-export AIRUNNER_DISABLE_AUTO_QUANT=1
-
-# Memory safety threshold (0.0-1.0)
-export AIRUNNER_MEMORY_THRESHOLD=0.85
-```
+- **Llama** - Llama models
+- **StableDiffusion** - Stable Diffusion models
+- **Hunyuan** - Hunyuan models
+- **Whisper** - Whisper models
+- **Bark** - Bark text-to-speech models
 
 ## See Also
 

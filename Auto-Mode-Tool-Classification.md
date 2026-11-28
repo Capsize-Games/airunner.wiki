@@ -1,162 +1,117 @@
 # Auto Mode Intelligent Tool Classification
 
+> **Scope note:** AI Runner is a headless daemon with HTTP/WebSocket APIs.
+> There is no desktop GUI or chat dropdown. This document describes the
+> per-request tool selection behavior used by the service.
+
 ## Overview
 
-Auto mode now uses an intelligent classifier to select only the relevant tool categories based on the user's prompt, instead of loading all 84 tools upfront. This dramatically improves performance for simple conversations while maintaining full tool access when needed.
+When a caller omits `tool_categories` from an LLM request, the service selects
+tool categories automatically instead of binding every registered tool. The
+classifier combines fast request-local heuristics with an LLM-based
+classification step. It cannot be tuned through a UI; selection is driven by
+the request fields described below.
 
 ## How It Works
 
-### Architecture
+### Request semantics
 
-When a user selects "Auto" mode in the chat dropdown:
+Tool selection is planned per request from `LLMRequest.tool_categories`
+(see `services/src/airunner_services/llm/managers/request_preparation.py` and
+`services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`):
 
-1. **User enters a prompt** → The prompt is sent with `tool_categories=None` (Auto mode indicator)
-2. **Classifier analyzes the prompt** → `_classify_prompt_for_tools()` uses keyword matching to detect intent
-3. **Relevant tools are loaded** → Only tools from selected categories are bound to the model
-4. **Request proceeds** → The LLM generates a response with access to only the necessary tools
+| Value | Behavior |
+|---|---|
+| omitted / `None` (via the LLM request path) | Auto-select categories for this prompt (see below) |
+| `[]` | No tools, except the `knowledge` category which is always included unless the prompt is a greeting/simple prompt or raw mode is on |
+| `["search", "math"]` (explicit list) | Only those categories, plus the always-included `knowledge` category |
+| `force_tool` set | Restricts the toolset to that one tool |
 
-### Classification Logic
+When no `LLMRequest` is present at all, no filtering is applied and all tools
+are used. The `APPLICATION_COMMAND` action also returns all tools
+(`services/src/airunner_services/llm/tool_manager.py`).
 
-The classifier uses fast keyword-based pattern matching (no LLM call) to detect:
+### Auto-selection flow
 
-**Web/Scraping Tools** (`search` category) - Triggered by:
-- `scrape`, `fetch`, `download`, `crawl`, `extract from`
-- `get content`, `webpage`, `website`, `url`, `http`
-- **Note**: Web scraping and search tools are both in the `ToolCategory.SEARCH` category
+The auto path is implemented by
+`ToolFilteringMixin._auto_select_tool_categories()`
+(`services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`):
 
-**Math/Calculation Tools** (`math` category) - Triggered by:
-- `calculate`, `compute`, `solve`, `what is`, `how much`
-- `equation`, `math`, `addition`, `subtract`, `multiply`, `divide`
-- Math operators (`+`, `*`, `/`, `=`, `-`) when no URL is present
+1. **Direct datetime route** — prompts like "what time is it" or "what's the
+   date" resolve to the `system` category and force `get_current_datetime`.
+2. **Greeting / simple-prompt short-circuit** — greetings and casual prompts
+   (for example "hello", "how are you?", "tell me a joke") and constrained
+   "reply with one digit" style prompts select no categories.
+3. **Search trigger** — prompts containing search keywords (for example
+   "search", "look up", "web", "latest") select the `search` category.
+4. **LLM classification** — otherwise
+   `ToolClassificationMixin._classify_prompt_for_tools()`
+   (`services/src/airunner_services/llm/managers/mixins/tool_classification_mixin.py`)
+   asks the active chat model to reply with comma-separated category names or
+   `none`. The reply is parsed against the available categories; when no
+   valid category parses, the service falls back to `search`. When
+   classification is unavailable (for example no model is configured), the
+   fallback is a broad set: `search`, `knowledge`, `system`, `math`.
 
-**File Operations Tools** (`file` category) - Triggered by:
-- `read file`, `write file`, `save to`, `open file`
-- `create file`, `delete file`, `list files`, `directory`
+The `knowledge` category is always added to non-empty explicit and
+auto-selected lists (`ALWAYS_INCLUDE_CATEGORIES` in the filtering mixin).
 
-**Time/Date Tools** (`time` category) - Triggered by:
-- `time`, `date`, `today`, `tomorrow`, `yesterday`
-- `schedule`, `calendar`, `when is`, `what day`
+## Tool Categories
 
-**Search/Research Tools** (`search` category) - Triggered by:
-- `search`, `find`, `look up`, `research`, `information about`
-- `tell me about`, `what do you know`, `explain`
+Categories live in `ToolCategory`
+(`services/src/airunner_services/llm/core/tool_registry.py`):
 
-**Conversation Management Tools** (`conversation` category) - Triggered by:
-- `clear history`, `clear conversation`, `conversation history`
-- `new conversation`, `switch conversation`, `list conversations`
+- Mode-oriented: `author`, `code`, `research`, `qa`
+- General: `chat`, `image`, `system`, `file`, `math`, `conversation`,
+  `mood`, `analysis`, `workflow`, `generation`, `project`, `knowledge`
+- Legacy (still accepted): `search`, `rag`, `user`
 
-### Special Cases
-
-- **Simple chat** (e.g., "hello", "how are you?") → Returns `[]` (no tools needed)
-- **Multiple categories** (e.g., "scrape site.com and calculate the sum") → Returns `["search", "math"]`
-- **URLs containing operators** (e.g., "fetch https://example.com") → Excludes math tools (operators are ignored when URLs detected)
-- **Web scraping** → Uses `"search"` category (both web search and scraping tools are in `ToolCategory.SEARCH`)
-
-## Performance Impact
-
-### Before (Old Auto Mode)
-- "hello" → **2048 input tokens** (all 84 tools loaded)
-- Response time: Slow (all tools in context)
-- Token count: Excessive for simple chat
-
-### After (Intelligent Auto Mode)
-- "hello" → **~150 input tokens** (0 tools loaded)
-- "scrape joecurlee.com" → **~300 input tokens** (only search tools loaded - includes web scraping)
-- "what is 2+2" → **~200 input tokens** (only math tools loaded)
-- Response time: Fast (minimal tool overhead)
-- Token count: Optimized for task complexity
-
-## Mode Comparison
-
-| Mode | Tool Loading | Use Case |
-|------|-------------|----------|
-| **Chat** (default) | `tool_categories=[]` - No tools | Simple conversations, Q&A without actions |
-| **Auto** | `tool_categories=None` - Intelligent selection | General use, tasks requiring unknown tools |
-| **RAG** | Specific RAG tools | Knowledge base queries |
-
-## Implementation Files
-
-### Core Changes
-
-**`llm_model_manager.py`** (Lines 260-290, 420-555)
-- Added `_classify_prompt_for_tools()` method for intelligent category selection
-- Modified `handle_request()` to detect Auto mode and call classifier
-- Updated tool filtering logic to handle classifier output
-
-**`llm_request.py`** (Line 333)
-- Changed `APPLICATION_COMMAND` to use `tool_categories=None` (Auto mode)
-
-**`chat_prompt_widget.py`** (Lines 73-85)
-- Changed dropdown default from "Auto" to "Chat" for better UX
-
-**`message_formatting_mixin.py`** (Lines 103-117)
-- Fixed to only pass tools to chat template when appropriate
-
-### Testing
-
-**Unit Tests**: All 106 LLM component tests pass
-**Integration Test**: `test_tool_classifier.py` - 17/17 test cases pass
+The `search` and `rag` categories remain in use for web/RAG tools; the
+registry docstring marks them as legacy, but the code still routes them.
 
 ## Usage
 
-### For Users
+### Via the service API
 
-**Simple conversations** (recommended):
-1. Keep dropdown on "Chat" (default)
-2. Type "hello", "how are you?", etc.
-3. Fast responses with no tool overhead
+HTTP clients choose tools by sending (or omitting) request fields on the LLM
+endpoints under `services/src/airunner_services/api/routes/`. Omitting the
+category field triggers auto-selection; sending `[]` disables tools (subject
+to the always-included `knowledge` rule above); sending an explicit list
+restricts tools to those categories.
 
-**Commands requiring tools**:
-1. Switch dropdown to "Auto"
-2. Type "scrape joecurlee.com" or "what is 2+2"
-3. Classifier selects relevant tools automatically (e.g., `["search"]` for scraping, `["math"]` for calculations)
-4. Fast responses with only necessary tools loaded
+Programmatic use constructs an `LLMRequest`
+(`services/src/airunner_services/llm/llm_request.py`) with the desired fields
+and passes it through the request handling path.
 
-**Specific tool use**:
-1. Use programmatic LLMRequest with explicit `tool_categories`
-2. Example: `LLMRequest(tool_categories=["search", "math"])`
-3. Valid categories: `author`, `code`, `research`, `qa`, `chat`, `image`, `system`, `file`, `math`, `conversation`, `mood`, `analysis`, `workflow`, `search`, `rag`, `user`
+### For developers
 
-### For Developers
-
-**Adding new tool categories**:
-1. Register tools with the appropriate category in `ToolManager`
-2. Add keyword patterns to `_classify_prompt_for_tools()` in `llm_model_manager.py`
-3. Update this documentation
-
-**Debugging classification**:
-```python
-from airunner.components.llm.managers.llm_model_manager import LLMModelManager
-
-manager = LLMModelManager()
-categories = manager._classify_prompt_for_tools("your prompt here")
-print(f"Selected categories: {categories}")
-```
-
-## Future Enhancements
-
-Potential improvements to the classifier:
-
-1. **Machine Learning Classifier**: Replace keyword matching with a lightweight ML model
-2. **User Feedback Loop**: Learn from user corrections (e.g., "I didn't need those tools")
-3. **Context-Aware**: Consider conversation history when selecting tools
-4. **Performance Metrics**: Track tool usage patterns and optimize keyword lists
-5. **Custom Categories**: Allow users to define their own tool categories
+- Register a tool with `@tool(category=ToolCategory.X)` so it is discoverable
+  by the classifier's available-category list.
+- The classifier prompt lists every value of `ToolCategory`, so new
+  categories are automatically available for selection. Whether a prompt
+  maps to them depends on the model reply and the heuristic triggers above.
+- Tool selection status is emitted as `tool_analyzer` workflow events while
+  the auto path runs, so consumers of the stream can observe
+  starting/completed selection updates.
+- Debugging: the service logs the classifier reply and the selected
+  categories (`"LLM classification response: ..."` and
+  `"Auto mode (LLM): Selected ..."`) in `ToolClassificationMixin`. There is
+  no standalone classifier module to call directly.
 
 ## Troubleshooting
 
-### Problem: Auto mode loads unnecessary tools
-**Solution**: Check keyword patterns in `_classify_prompt_for_tools()` - may have false positive matches
-
-### Problem: Auto mode missing required tools
-**Solution**: Add more keyword patterns for that category or use explicit `tool_categories` in request
-
-### Problem: Simple chat still slow
-**Solution**: Verify you're using "Chat" mode (default), not "Auto" mode
+- **Too few tools selected** — the heuristics or the LLM reply chose no
+  categories. Send an explicit `tool_categories` list, or set `force_tool`
+  for one-call tools.
+- **Tool "missing"** — check the tool's `ToolCategory` and whether it is
+  defer-loaded: `ToolManager.get_tools_by_categories()` skips deferred tools
+  unless `include_deferred=True`.
+- **Classifier unavailable** — the service falls back to the broad set
+  (`search`, `knowledge`, `system`, `math`). Ensure a chat model is loaded;
+  the classification LLM is the active chat model.
 
 ## Related Documentation
 
-- [[Mode-Based-Architecture]] - Overall architecture design
-- [[Tool-System]] - How tools are registered and managed
-- [[Chat-Prompt-Widget]] - UI for selecting chat modes
-- [[LLM-Request-System]] - Request structure and parameters
+- [[Mode-Based-Architecture]] - Tool category organization
+- [[Tool-Agent-System]] - Tool registration and discovery
+- [[Architecture]] - Daemon, API, and runtime layout

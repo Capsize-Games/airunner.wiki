@@ -1,63 +1,76 @@
 # Agent Management System
 
-The agents component (`services/src/airunner_services/agents/`) provides an in-process registry, router, and templates for specialized expert agents. Expert agents are specialized AI assistants that excel at specific tasks or domains. The daemon exposes agent state through its HTTP API; the registry and routers below are service-internal.
+The agents package (`services/src/airunner_services/agents/`) provides an in-process registry, keyword-scored router, expert agent implementations, and runtime state records. External consumers interact with the daemon over HTTP and WebSocket; the classes below are service-internal.
 
-## Overview
+## Components
 
-- **ExpertAgent base class** (`expert_agent.py`) - abstract base class for specialized agents. Each agent declares its name, description, and a list of `AgentCapability` entries (name, description, keywords, priority).
-- **AgentRegistry** (`agent_registry.py`) - thread-safe registry for discovering and retrieving registered agents by name or capability.
-- **AgentRouter** (`agent_router.py`) - routes tasks to the best-matching registered agent.
-- **Templates** (`templates.py`) - predefined configurations in `AGENT_TEMPLATES` (`research`, `creative`, `custom`) with a default system prompt and recommended tool names.
-- **Expert agents** (`expert_agents/`) - shipped implementations (`creative_agent.py`, `research_agent.py`).
+- **`ExpertAgent` and `AgentCapability`** (`expert_agent.py`): abstract base class for specialized agents. Each agent declares its name, description, and `AgentCapability` entries (name, description, keywords, and priority `0`–`10`) and implements `async execute_task(task, context=None)`.
+- **`AgentRegistry`** (`agent_registry.py`): thread-safe registry for registering, discovering, and scoring expert agents by name, capability, or task text.
+- **`AgentRouter`** (`agent_router.py`): scores registered agents against a task and executes the best match (or multiple collaborating agents) asynchronously with timeouts.
+- **Shipped expert agents** (`expert_agents/`): `ResearchExpertAgent` (`research_agent.py`) and `CreativeExpertAgent` (`creative_agent.py`).
+- **Runtime records** (`runtime/`): dataclasses for agent sessions, runs, tasks, messages, handoffs, tool calls, meetings, and research briefs/evidence.
 
-## Agent Templates
+## Creating and Registering an Agent
 
-`AGENT_TEMPLATES` in `services/src/airunner_services/agents/templates.py` defines three templates:
-
-| Template | Description | Suggested tools |
-|----------|-------------|---------------|
-| `research` | Research assistant for finding and analyzing information | `search_web`, `read_file`, `search_files`, `recall_knowledge`, `extract_knowledge` |
-| `creative` | Creative writing and content generation specialist | `generate_image`, `write_file`, `read_file`, `search_files` |
-| `custom` | User-defined configuration | User-selected |
-
-Each template carries a `system_prompt` string and a `tools` list. Resolve one with `get_template(name)`; unknown names raise a `KeyError` naming the available templates.
-
-## Creating Agents
+Subclass `ExpertAgent`, register capabilities in `__init__`, implement `execute_task`, and register the instance with `AgentRegistry`:
 
 ```python
-from airunner_services.agents.templates import get_template, AgentTemplate
+from typing import Any, Dict, Optional
+from airunner_services.agents import (
+    AgentRegistry,
+    AgentRouter,
+    ExpertAgent,
+)
 
-template = get_template("research")
-# template.system_prompt and template.tools come from the definition above
-```
 
-For a custom agent, subclass `ExpertAgent` and register the instance with an `AgentRegistry`:
+class SummaryAgent(ExpertAgent):
+    def __init__(self):
+        super().__init__(
+            name="summary_agent",
+            description="Summarizes notes and documents",
+        )
+        self.register_capability(
+            name="summarization",
+            description="Condense text into bullet points",
+            keywords=["summarize", "summary", "tl;dr"],
+            priority=8,
+        )
 
-```python
-from airunner_services.agents.agent_registry import AgentRegistry
-from airunner_services.agents.expert_agent import ExpertAgent
+    async def execute_task(
+        self, task: str, context: Optional[Dict] = None
+    ) -> Dict[str, Any]:
+        return {"success": True, "result": f"Handled: {task}", "metadata": {}}
+
 
 registry = AgentRegistry()
-registry.register(my_agent_instance)  # raises ValueError on duplicate names
+registry.register(SummaryAgent())
+
+router = AgentRouter(registry)
+# Inside an async function:
+# result = await router.route_task("Summarize the release notes")
 ```
 
-## Registry API
+## Registry and Router API
 
 ```python
-registry.register(agent)                       # ValueError if name already registered
-registry.unregister(agent_name)                # KeyError if name not found
-registry.get(agent_name)                       # ExpertAgent or None
-registry.list_agents()                         # names of registered agents
-registry.list_agents_by_capability("research") # agents matching a capability
+registry.register(agent)                           # raises ValueError on duplicate name
+registry.unregister(agent_name)                    # raises KeyError if missing
+registry.get(agent_name)                           # ExpertAgent or None
+registry.list_agents()                             # list of registered names
+registry.list_agents_by_capability("research")     # agent names matching capability
+registry.find_agents_for_task(task, min_score=0.1) # scored (agent, score) pairs
+registry.get_agent_info(agent_name)                # metadata dict or None
+registry.clear()                                   # remove all registered agents
 ```
 
-## Agent Runtime Records
+`AgentRouter` exposes:
 
-Agent sessions, runs, tasks, messages, and tool calls are persisted under `services/src/airunner_services/agents/runtime/` (for example `agent_run_record.py`, `agent_task_record.py`, `agent_tool_call_record.py`, `agent_role.py`). These records are the service-side state for agent coordination; the HTTP surface for them is provided by the daemon API routes.
+- `await router.route_task(task, context=None, ...)`: selects and runs the highest-scoring agent(s) for `task`.
+- `await router.collaborate(task, agent_names, context=None)`: coordinates multiple named agents on one task.
 
-## Database Storage
+## Database Persistence
 
-Custom agent definitions are persisted in the `agent_configs` table (`services/src/airunner_services/database/models/agent_config.py`):
+Custom agent configurations persist in the `agent_configs` table (`services/src/airunner_services/database/models/agent_config.py`):
 
 ```python
 class AgentConfig(BaseModel):
@@ -66,16 +79,17 @@ class AgentConfig(BaseModel):
     name = Column(String(255), nullable=False, unique=True, index=True)
     description = Column(Text, nullable=True)
     system_prompt = Column(Text, nullable=False)
-    tools = Column(Text, nullable=True)  # comma-separated; see tool_list property
+    tools = Column(Text, nullable=True)  # comma-separated; exposed via tool_list
     template = Column(String(50), nullable=False, default="custom", index=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
     is_active = Column(Integer, nullable=False, default=1, index=True)
 ```
 
-The `tool_list` property parses `tools` into a list and writes it back as a comma-separated string. `to_dict()` serializes the full record including `is_active` as a boolean.
+`AgentConfig.tool_list` parses `tools` into a `list[str]` and writes it back as a comma-separated string. `to_dict()` serializes the record with `is_active` as a boolean.
 
 ## See Also
 
-- [Tool-Agent-System.md](Tool-Agent-System.md) - Tool registry, workflow state, and agent system
-- [Architecture.md](Architecture.md) - System design
+- [Tool & Agent System](Tool-Agent-System.md) - Tool registry, workflow state, and code sandbox
+- [Auto Mode Tool Classification](Auto-Mode-Tool-Classification.md) - Per-request tool filtering
+- [Architecture](Architecture.md) - System design

@@ -1,3 +1,0 @@
-# Retired: Custom Graphics View
-
-The `CustomGraphicsView` canvas refactoring described in this page is retired with the Qt desktop GUI. The class (`src/airunner/components/art/gui/widgets/canvas/custom_view.py` and its cursor tool, scene management, grid drawing, viewport positioning, event handler, and text handling mixins) depended on PySide6 `QGraphicsScene` / `QGraphicsView` and no longer exists in the headless service: there is no `src/` tree, no `CustomGraphicsView`, and no art-canvas widgets in `services/src/airunner_services/`. Image generation in the current service is exposed through the HTTP API and the `generate_image` LLM tool, not a GUI canvas.

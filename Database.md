@@ -1,58 +1,50 @@
 # Database
 
-AI Runner uses SQLAlchemy with Alembic migrations. The database layer lives in `services/src/airunner_services/database/`:
+AI Runner uses SQLAlchemy 2.x with Alembic migrations. The database package lives in `services/src/airunner_services/database/`:
 
-- **Models** - `services/src/airunner_services/database/models/`, inheriting from the service `BaseModel` in `services/src/airunner_services/database/base.py`
-- **Session and engine** - `services/src/airunner_services/database/session.py` and `services/src/airunner_services/database/db/engine.py`
-- **Migrations** - `services/src/airunner_services/database/alembic/` with config `services/src/airunner_services/database/alembic.ini`
-- **Custom column helpers** - `services/src/airunner_services/database/db/column.py`, `table.py`, and `foreign_key.py`
+- **Models**: `services/src/airunner_services/database/models/`, inheriting from `BaseModel` (`services/src/airunner_services/database/base.py`).
+- **Session and engine**: `services/src/airunner_services/database/session.py` and `services/src/airunner_services/database/db/engine.py`.
+- **Migrations**: `services/src/airunner_services/database/alembic/` with configuration at `services/src/airunner_services/database/alembic.ini`.
+- **Schema helpers**: `services/src/airunner_services/database/db/column.py`, `table.py`, and `foreign_key.py`.
 
-## Engine
+## Database Engines
 
-By default, AI Runner uses an SQLite database under `AIRUNNER_BASE_PATH` (typically `~/.local/share/.airunner/` on Linux). The default URL comes from `AIRUNNER_DB_URL` in `airunner-common`.
+By default, AI Runner uses SQLite under `AIRUNNER_BASE_PATH` (`~/.local/share/airunner/data/airunner.db`, or `airunner.dev.db` in development). The default URL comes from `AIRUNNER_DB_URL` in `airunner-common`.
 
-To use a different database, set the `AIRUNNER_DATABASE_URL` environment variable:
+To use PostgreSQL (supported in the `postgresql` extra and the `linux-release` profile via Psycopg 3, `psycopg==3.3.7`), set `AIRUNNER_DATABASE_URL`:
 
 ```bash
-export AIRUNNER_DATABASE_URL="postgresql+psycopg2://user:password@hostname/database_name"
+export AIRUNNER_DATABASE_URL="postgresql://user:password@hostname/database_name"
 ```
 
-These URLs follow SQLAlchemy's database URL format. PostgreSQL URLs are normalized through `services/src/airunner_services/database/runtimes/postgresql_runtime.py`.
+Driverless `postgresql://` and `postgres://` URLs are normalized to `postgresql+psycopg` by `services/src/airunner_services/runtimes/postgresql_runtime.py`. Explicit SQLAlchemy driver prefixes are preserved.
 
 ## Environment Variables
 
-- `AIRUNNER_DATABASE_URL` - SQLAlchemy connection string for the primary database.
-- `AIRUNNER_DB_TENANCY` - Tenancy mode (`single` by default); see `services/src/airunner_services/database/session.py`.
+- `AIRUNNER_DATABASE_URL`: SQLAlchemy connection string for the primary database.
+- `AIRUNNER_DB_NAME`: SQLite database filename under `<AIRUNNER_BASE_PATH>/data/`.
+- `AIRUNNER_DB_TENANCY`: tenancy mode (`single` by default; see `services/src/airunner_services/database/session.py`).
 
 ## Migrations
 
-AI Runner uses Alembic for database migrations.
-
-**CRITICAL:** Always pass `-c services/src/airunner_services/database/alembic.ini` to specify the config file path.
-
-To generate migrations, run alembic from the project root:
+Always pass `-c services/src/airunner_services/database/alembic.ini` when invoking Alembic directly from the repository root (or use the `airunner-generate-migration` console script):
 
 ```bash
+# Generate a new migration from model changes
 alembic -c services/src/airunner_services/database/alembic.ini revision --autogenerate -m "Migration message"
-```
 
-Apply migrations manually with:
-
-```bash
+# Apply all pending migrations
 alembic -c services/src/airunner_services/database/alembic.ini upgrade head
-```
 
-Downgrade one revision:
-
-```bash
+# Roll back one revision
 alembic -c services/src/airunner_services/database/alembic.ini downgrade -1
 ```
 
-## Models
+Migrations also run automatically during service startup via `services/src/airunner_services/database/setup_database.py`.
 
-### ORM models
+## Models and Migration Helpers
 
-Models are defined in `services/src/airunner_services/database/models/` and inherit from `BaseModel` (`services/src/airunner_services/database/base.py`):
+ORM models inherit from `BaseModel` (`services/src/airunner_services/database/base.py`):
 
 ```python
 from airunner_services.database.base import BaseModel
@@ -61,59 +53,32 @@ class ExampleModel(BaseModel):
     ...
 ```
 
-`BaseModel` provides a swappable `.objects` manager; the default `RealBaseManager` is used by the API layer. The model factory is registered via `set_objects_factory()` and must be called before any model query runs.
+`BaseModel` exposes a swappable `.objects` manager (`RealBaseManager` by default in the API layer). `set_objects_factory()` registers the manager factory before queries execute.
 
-### Migration helpers
+Migration scripts should use the helpers in `services/src/airunner_services/database/db/` (`add_column`, `drop_column`, `add_table`, `drop_table`, etc.) rather than calling raw Alembic operations where schema safety checks apply. Review autogenerated migrations before committing and inspect `services/src/airunner_services/database/alembic/versions/` for existing patterns.
 
-Migrations use the service helpers in `services/src/airunner_services/database/db/` instead of calling Alembic or SQLAlchemy directly. Generated migrations include upgrade and downgrade functions reflecting the model changes; manual edits may be required for additional checks. Refer to existing migrations under `services/src/airunner_services/database/alembic/versions/` for best practices.
-
-### Example
-
-This example migration adds multiple columns on upgrade and removes them on downgrade:
+Example migration using the schema helpers:
 
 ```python
-"""add nodegraph settings
-
-Revision ID: 904f01f8f439
-Revises: 1a9e7c2de7c9
-Create Date: 2025-05-17 06:08:53.850366
-
-"""
-
 from typing import Sequence, Union
 
 from airunner_services.database.db import add_column, drop_column
-from airunner_services.database.models.application_settings import ApplicationSettings
+from airunner_services.database.models.llm_generator_settings import (
+    LLMGeneratorSettings,
+)
 
-# revision identifiers, used by Alembic.
-revision: str = "904f01f8f439"
-down_revision: Union[str, None] = "1a9e7c2de7c9"
+revision: str = "example_rev_id"
+down_revision: Union[str, None] = "previous_rev_id"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    add_column(ApplicationSettings, "nodegraph_zoom")
-    add_column(ApplicationSettings, "nodegraph_center_x")
-    add_column(ApplicationSettings, "nodegraph_center_y")
+    add_column(LLMGeneratorSettings, "example_column")
 
 
 def downgrade() -> None:
-    drop_column(ApplicationSettings, "nodegraph_zoom")
-    drop_column(ApplicationSettings, "nodegraph_center_x")
-    drop_column(ApplicationSettings, "nodegraph_center_y")
+    drop_column(LLMGeneratorSettings, "example_column")
 ```
 
-#### Applying Migrations
-
-Migrations are applied when the service starts (see `services/src/airunner_services/database/setup_database.py` and `bootstrap/`). You can also run them manually:
-
-```bash
-# From project root
-alembic -c services/src/airunner_services/database/alembic.ini upgrade head
-
-# Downgrade one revision
-alembic -c services/src/airunner_services/database/alembic.ini downgrade -1
-```
-
-For more details on Alembic commands, see [Alembic's documentation](https://alembic.sqlalchemy.org/).
+For full CLI reference, see the [Alembic documentation](https://alembic.sqlalchemy.org/).

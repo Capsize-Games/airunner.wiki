@@ -1,42 +1,34 @@
 # Workflows
 
-AI Runner workflows run inside the headless service as LangGraph agent execution. The former nodegraph system and its JSON templates are retired.
+AI Runner workflows run inside the headless service via LangGraph agent execution. The former nodegraph editor and JSON workflow templates were retired and their schema was removed by migration (`remove_nodegraph_schema`).
 
-## Retired: nodegraph templates
+## Workflow Architecture
 
-AI Runner previously had a nodegraph system with workflow templates (`rag_workflow.json`, `agent_loop_workflow.json`, `cot_workflow.json`, `doc_processing_workflow.json`) loaded through `airunner.components.nodegraph.template_manager.TemplateManager` and stored under `~/.local/share/airunner/workflows/templates/`. That system is removed:
+Two service components cooperate to manage multi-step execution:
 
-- Database migrations mark nodegraph schema as retired and remove it (`remove_nodegraph_schema`; other workflow migrations are kept for continuity only).
-- There is no `TemplateManager`, no templates directory, and no nodegraph editor in `services/src/airunner_services/`.
+1. **`WorkflowManager`** (`services/src/airunner_services/llm/workflow_manager.py`): compiles and runs the LangGraph workflow, composing tool management, tool execution, prompt assembly, node execution, streaming callbacks, and database checkpointing (`DatabaseCheckpointSaver`).
+2. **Workflow tools** (`services/src/airunner_services/llm/agents/workflow_tools.py`): `@tool`-registered functions backed by `WorkflowState` (`services/src/airunner_services/llm/agents/workflow_state.py`). Active `WorkflowType` values are `RESEARCH`, `WRITING`, `MATH`, `DYNAMIC`, and `SIMPLE` (`CODING` remains only as a compatibility enum value and is rejected by `start_workflow`).
 
-Do not use nodegraph template files or `TemplateManager`. Use the workflow tools below instead.
-
-## Current workflow system
-
-The service has two cooperating pieces:
-
-1. **`WorkflowManager`** in `services/src/airunner_services/llm/workflow_manager.py` — a LangGraph-based manager for agent execution. It composes tool management, tool execution, workflow building, system prompts, node functions, and streaming behavior, and checkpoints state with `DatabaseCheckpointSaver`.
-2. **Workflow management tools** in `services/src/airunner_services/llm/agents/workflow_tools.py` — LLM tools (registered via the `@tool` decorator) that let the model select and track structured workflows. They integrate with `WorkflowState` and `WorkflowType` (`CODING`, `RESEARCH`, `WRITING`, `DYNAMIC`).
-
-## Workflow tools
+## Workflow Tools
 
 | Tool | Purpose |
 |---|---|
-| `start_workflow` | Start a predefined workflow (`research`, `writing`, `math`, or `simple`) for a multi-step task. |
-| `create_custom_workflow` | Create a dynamic workflow at runtime. |
-| `get_workflow_status` | Report the current workflow status. |
-| `transition_phase` | Move the workflow between phases. |
-| `add_todo_item` | Add a task item to the workflow. |
-| `start_todo_item` | Mark a task item started. |
-| `complete_todo_item` | Mark a task item complete. |
-| `list_todos` | List workflow task items. |
-| `store_artifact` | Store a workflow artifact. |
-| `retrieve_artifact` | Retrieve a stored artifact. |
+| `start_workflow` | Start a predefined workflow (`research`, `writing`, `math`, or `simple`) |
+| `create_custom_workflow` | Create a dynamic workflow with custom phases at runtime |
+| `get_workflow_status` | Return the active workflow, phase, and TODO progress |
+| `transition_phase` | Move the active workflow to the next phase |
+| `add_todo_item` | Add a TODO item to the workflow |
+| `start_todo_item` | Mark a TODO item in progress |
+| `complete_todo_item` | Mark a TODO item completed with a summary |
+| `list_todos` | List all workflow TODO items |
+| `store_artifact` | Store a named workflow artifact |
+| `retrieve_artifact` | Retrieve a stored workflow artifact |
 
-These tools are registered in `ToolCategory.WORKFLOW` and are auto-loaded with the other built-in tools when `airunner_services.llm.tools` is imported.
+These tools are registered under `ToolCategory.WORKFLOW`.
 
-## Related concepts
+## See Also
 
-- **Tools:** [Tools](Tools.md) — how tools are registered and discovered.
-- **Agents:** [Agents](Agents.md) — the agent system that uses workflows.
-- **RAG Search:** [Rag-Search.md](Rag-Search.md) — document retrieval for research workflows.
+- [Tool & Agent System](Tool-Agent-System.md) - Full workflow state machine and tool registry details
+- [Tools](Tools.md) - Built-in tool inventory
+- [Agents](Agents.md) - Expert agent registry and router
+- [RAG Search](Rag-Search.md) - Document retrieval for research workflows

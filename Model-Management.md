@@ -1,29 +1,16 @@
 # Model Management System
 
-The model management system provides centralized hardware detection, quantization selection, model registry, and memory tracking for the AI Runner service. It is part of the headless daemon; there is no desktop GUI.
+The model management package (`services/src/airunner_services/model_management/`) provides hardware detection, quantization selection, a model metadata registry, and VRAM/RAM tracking for the headless service. Torch-dependent exports are loaded lazily via `__getattr__` so API and catalog code can import the package without requiring PyTorch.
 
-## Overview
-
-The system handles:
-
-- **Hardware Profiling** - Detect VRAM, RAM, and compute capability
-- **Quantization Strategy** - Select quantization based on hardware
-- **Model Registry** - Metadata for supported models with hardware requirements
-- **Memory Allocation** - Track VRAM/RAM allocation across loaded models
-
-## Architecture
-
-### Components
+## Components
 
 | Component | Description |
-|-----------|-------------|
-| `HardwareProfiler` / `HardwareProfile` | Detects system resources (VRAM, RAM, compute capability) via torch, `nvidia-smi`, and `rocm-smi` |
-| `QuantizationStrategy` | Selects quantization for a model size and hardware profile |
-| `ModelRegistry` | Metadata for LLM, text-to-image, text-to-speech, and speech-to-text models |
-| `MemoryAllocator` | Tracks VRAM/RAM allocation for a hardware profile |
-| `ModelResourceManager` | Coordinates service-model unload/offload and memory checks |
-
-Source: `services/src/airunner_services/model_management/`. Torch-dependent pieces are imported lazily so the API can run without a torch installation.
+|---|---|
+| `HardwareProfiler` / `HardwareProfile` | Probes VRAM, RAM, CPU count, driver version, and CUDA compute capability via PyTorch and `nvidia-smi` |
+| `QuantizationStrategy` | Selects a quantization level for a model size and hardware profile |
+| `ModelRegistry` | Stores metadata and aliases for LLM, text-to-image, text-to-speech, and speech-to-text models |
+| `MemoryAllocator` | Tracks VRAM and RAM allocations against a hardware profile |
+| `ModelResourceManager` | Coordinates unload/offload, memory-pressure checks, and external VRAM queries (`nvidia-smi` / `rocm-smi`) |
 
 ## Usage
 
@@ -76,39 +63,39 @@ print(manager.check_memory_pressure())
 
 ## Model Types
 
-| Type | Description |
-|------|-------------|
-| `LLM` | Large Language Models |
+| Type (`ModelType`) | Description |
+|---|---|
+| `LLM` | Large language models |
 | `TEXT_TO_IMAGE` | Image generation models |
 | `TEXT_TO_SPEECH` | Text-to-speech models |
 | `SPEECH_TO_TEXT` | Speech-to-text models |
 
 ## Quantization Levels
 
-| Level | Description |
-|-------|-------------|
-| `NONE` | Full precision (FP32) |
-| `FLOAT16` | Half precision (FP16) |
-| `BFLOAT16` | Brain float 16 (BF16) |
-| `INT8` | 8-bit quantization |
-| `INT4` | 4-bit quantization |
-| `INT2` | 2-bit quantization |
+| Level (`QuantizationLevel`) | Value | Description |
+|---|---|---|
+| `NONE` | `none` | Full precision (FP32) |
+| `FLOAT16` | `fp16` | Half precision (FP16) |
+| `BFLOAT16` | `bf16` | Brain float 16 (BF16) |
+| `INT8` | `8bit` | 8-bit quantization |
+| `INT4` | `4bit` | 4-bit quantization |
+| `INT2` | `2bit` | 2-bit quantization |
 
 ## Model Providers
 
-Supported model providers:
+`ModelProvider` enum values defined in `model_registry.py`:
 
-- **Mistral** - Mistral AI models
-- **OpenAI** - OpenAI models (including Whisper)
-- **Qwen** - Qwen models
-- **Llama** - Llama models
-- **StableDiffusion** - Stable Diffusion models
-- **Hunyuan** - Hunyuan models
-- **Whisper** - Whisper models
-- **Bark** - Bark text-to-speech models
+- `MISTRAL` (`mistral`)
+- `OPENAI` (`openai`)
+- `QWEN` (`qwen`)
+- `LLAMA` (`llama`)
+- `STABLE_DIFFUSION` (`stable_diffusion`)
+- `HUNYUAN` (`hunyuan`)
+- `WHISPER` (`whisper`)
+- `BARK` (`bark`)
 
 ## See Also
 
 - [Architecture](Architecture.md) - System architecture
 - [Settings](Settings.md) - Configuration options
-- [Installation](Installation-instructions.md) - Hardware requirements
+- [Installation](Installation-instructions.md) - Setup and dependency notes

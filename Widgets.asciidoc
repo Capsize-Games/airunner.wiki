@@ -1,5 +1,0 @@
-## Retired: Widgets
-
-The PySide6 widget system described in this page — `BaseWidget`, `MediatorMixin` with `SignalMediator`, PySide6 Designer `.ui` templates, and `bin/build_ui.py` — is retired with the Qt desktop GUI. There is no `BaseWidget`, no widget tree, no `.ui` templates, and no `build_ui.py` in the current headless service.
-
-AI Runner currently ships a daemon and FastAPI service consumed over HTTP/WebSocket. Server-side components that replaced widget-time background work live under `services/src/airunner_services/` as workers, managers, and API routes, not as widgets.

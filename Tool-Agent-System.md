@@ -1,6 +1,6 @@
 # Tool and Agent System Architecture
 
-This document describes AI Runner's tool and agent system as implemented in the headless service (`services/src/airunner_services/`). There is no desktop GUI; the daemon exposes the HTTP/WebSocket API that consumers use.
+This page describes AI Runner's tool registry, expert agent router, workflow state machine, and restricted-builtins execution helpers under `services/src/airunner_services/`.
 
 ## Table of Contents
 
@@ -11,86 +11,80 @@ This document describes AI Runner's tool and agent system as implemented in the 
   - [Creating Tools](#creating-tools)
   - [Tool Discovery](#tool-discovery)
 - [Agent System](#agent-system)
-  - [Expert Agents](#expert-agents)
 - [Workflow State Machine](#workflow-state-machine)
   - [Predefined Workflows](#predefined-workflows)
+  - [Using Workflow Tools](#using-workflow-tools)
   - [Dynamic Workflows](#dynamic-workflows)
 - [Code Execution](#code-execution)
-  - [Restricted Builtins](#restricted-builtins)
 - [File Locations Summary](#file-locations-summary)
-
----
 
 ## System Overview
 
-AI Runner's agent system is built on three core components:
-
-```
+```text
 Consumer request (HTTP/WebSocket)
-         │
-         ▼
-LangGraph Workflow Manager (llm/managers/)
-         │
-         ├──► Tool Registry (llm/core/tool_registry.py)
-         ├──► Workflow State (llm/agents/workflow_state.py)
-         └──► Restricted Builtins (llm/core/code_sandbox.py)
+         |
+         v
+LangGraph WorkflowManager (llm/workflow_manager.py)
+         |
+         +--> Tool Registry & Manager (llm/core/tool_registry.py, llm/tool_manager.py)
+         +--> Workflow State (llm/agents/workflow_state.py)
+         +--> Restricted Builtins (llm/core/code_sandbox.py)
 ```
 
-### Key Principles
+Core principles:
 
-1. **Single Graph Architecture**: one LangGraph workflow handles requests, with a state machine for structured multi-phase execution
-2. **Tool-Based Autonomy**: the LLM decides which tools to use based on context
-3. **State Machine Integration**: workflow state tracks multi-phase execution with explicit phases and TODO items
-4. **Deferred Tool Loading**: most tools default to `defer_loading=True` and are discovered on demand to keep the initial context small
-
----
+1. **Single graph workflow**: one LangGraph workflow (`WorkflowManager`) executes requests, with per-request tool filtering (`Auto Mode Tool Classification`) rather than separate mode subgraphs.
+2. **Tool-based autonomy**: the model selects and invokes registered tools based on the request context.
+3. **Structured workflow state**: multi-step tasks can track phases, TODO items, and artifacts through `WorkflowState`.
+4. **Deferred tool loading**: tools default to `defer_loading=True` and are discovered on demand via `search_tools` to keep initial prompts compact.
 
 ## Tool System
 
 ### Tool Registry
 
-All tools are registered via the decorator-based `ToolRegistry` system in `services/src/airunner_services/llm/core/tool_registry.py`:
+Tools register through the `@tool` decorator in `services/src/airunner_services/llm/core/tool_registry.py`:
 
 ```python
-from airunner_services.llm.core.tool_registry import tool, ToolCategory
+from airunner_services.llm.core.tool_registry import ToolCategory, tool
 
 @tool(
     name="my_tool",
     category=ToolCategory.RESEARCH,
     description="What this tool does",
-    keywords=["search", "find"],  # For discovery
-    # defer_loading defaults to True; set False to load with the initial context
-    requires_api=True,  # Needs API instance
+    keywords=["search", "find"],
+    # defer_loading defaults to True; set False to include in initial context
+    requires_api=True,
 )
 def my_tool(query: str) -> str:
     """Tool implementation."""
     return f"Result for {query}"
 ```
 
-**Decorator parameters** (`tool()` in `tool_registry.py`): `name`, `category`, `description`, `return_direct` (return result directly to the user), `requires_agent` (needs the agent instance), `requires_api` (needs API access), `defer_loading` (default `True`), `keywords` (for discovery), `allowed_callers`, and `input_examples`.
+Decorator parameters: `name`, `category`, `description`, `return_direct`, `requires_agent`, `requires_api`, `defer_loading` (default `True`), `keywords`, `allowed_callers`, and `input_examples`.
 
-**Built-in tools location**: `services/src/airunner_services/llm/tools/` (including `author_tools.py`, `conversation_tools.py`, `generation_tools.py`, `image_tools.py`, `knowledge_tools.py`, `math_tools.py`, `mood_tools.py`, `qa_tools.py`, `rag_tools.py`, `reasoning_tools.py`, `research_rag_tools.py`, `research_validation_tools.py`, `system_tools.py`, `tool_search_tool.py`, `user_data_tools.py`). Additional tool manager modules live under `services/src/airunner_services/llm/managers/tools/` (file, conversation, image, system, and autonomous-control tools).
+Built-in tool modules live in `services/src/airunner_services/llm/tools/`, web tools live in `services/src/airunner_services/tools/web_tools.py`, workflow tools live in `services/src/airunner_services/llm/agents/workflow_tools.py`, and long-running project tools live under `services/src/airunner_services/llm/long_running/`. Service tool helpers also live under `services/src/airunner_services/llm/managers/tools/`.
 
 ### Tool Categories
 
-`ToolCategory` is an enum in `services/src/airunner_services/llm/core/tool_registry.py`:
+`ToolCategory` is defined in `services/src/airunner_services/llm/core/tool_registry.py`:
 
-**Mode-specific** (for specialized agent routing):
+**Task-oriented categories:**
 
-| Category | Description | Example Tools |
-|----------|-------------|---------------|
-| `AUTHOR` | Writing assistance | `improve_writing`, `check_grammar` |
-| `CODE` | Programming assistance | `execute_python`, `format_code`, `lint_code` |
-| `RESEARCH` | Web search, source gathering | `search_web`, `search_news`, `scrape_website` |
-| `QA` | Question answering | `rag_search`, `recall_knowledge` |
+| Category | Description | Example registered tools |
+|---|---|---|
+| `AUTHOR` | Writing assistance and editing | `improve_writing`, `check_grammar`, `find_synonyms`, `analyze_writing_style` |
+| `CODE` | Reserved for custom programming tools | None built in (Python/math compute tools are in `MATH`) |
+| `RESEARCH` | Source validation, document chunks, summaries | `search_document_chunks`, `update_research_summary`, `validate_url`, `intelligent_crawl` |
+| `QA` | Question answering and verification | `verify_answer`, `score_answer_confidence`, `identify_answer_type` |
 
-**Cross-mode** (available to all modes): `CHAT`, `IMAGE`, `SYSTEM` (core operations, user data, agent management), `FILE`, `MATH`, `CONVERSATION`, `MOOD`, `ANALYSIS`, `WORKFLOW`, `GENERATION`, `PROJECT`, `KNOWLEDGE`.
+**Cross-mode categories:** `CHAT`, `IMAGE`, `SYSTEM`, `FILE`, `MATH` (`python_compute`, `sympy_compute`, `numpy_compute`), `CONVERSATION`, `MOOD`, `ANALYSIS`, `WORKFLOW`, `GENERATION`, `PROJECT`, `KNOWLEDGE`.
 
-**Legacy** (being phased out): `SEARCH` (use `RESEARCH` or `QA`), `RAG` (use `QA` or `RESEARCH`), `USER` (use `SYSTEM`).
+**Legacy categories (still routed):** `SEARCH` (`search_web`, `search_news`, `scrape_website`, `search_knowledge_base_documents`), `RAG` (`rag_search`, `save_to_knowledge_base`), `USER`.
 
 ### Creating Tools
 
-**Basic Tool:**
+Basic tool:
+
 ```python
 @tool(
     name="greet_user",
@@ -101,86 +95,63 @@ def greet_user(name: str) -> str:
     return f"Hello, {name}!"
 ```
 
-**Tool with API Access:**
+Tool requiring API access:
+
 ```python
 @tool(
     name="generate_image",
     category=ToolCategory.IMAGE,
     description="Generate an image from text",
     requires_api=True,
-    return_direct=True,  # Returns directly to user
+    return_direct=True,
 )
 def generate_image(prompt: str, api=None) -> str:
-    # Implementation via the API instance
     return "Image generation started"
 ```
 
-**Deferred Tool (Loaded On-Demand):**
+Deferred tool (loaded on demand):
+
 ```python
 @tool(
     name="advanced_analysis",
     category=ToolCategory.ANALYSIS,
-    description="Deep analysis of complex data",
-    defer_loading=True,  # Not in initial context (also the default)
+    description="Deep analysis of structured data",
+    defer_loading=True,
     keywords=["analyze", "deep", "complex"],
 )
 def advanced_analysis(data: str) -> str:
-    # Heavy processing
     return "Analysis complete"
 ```
 
 ### Tool Discovery
 
-Tools can be discovered dynamically using `search_tools`:
+Deferred tools can be discovered dynamically at runtime using `search_tools`:
 
 ```python
-# LLM can call this to find relevant tools
 search_tools(query="image generation")
-# Returns: [{"name": "generate_image", "description": "..."}]
 ```
 
-**Implementation**: `services/src/airunner_services/llm/tools/tool_search_tool.py`, backed by `services/src/airunner_services/llm/core/tool_search.py` and `tool_schema.py`.
-
----
+Implementation: `services/src/airunner_services/llm/tools/tool_search_tool.py`, backed by `services/src/airunner_services/llm/core/tool_search.py` and `tool_schema.py`.
 
 ## Agent System
 
-### Expert Agents
+Specialized task routing lives under `services/src/airunner_services/agents/`:
 
-Specialized agents live under `services/src/airunner_services/agents/`:
+- `ExpertAgent` and `AgentCapability` (`expert_agent.py`): abstract base class and keyword-priority capability declarations.
+- `AgentRegistry` (`agent_registry.py`): registers and scores agents by name, capability, or task.
+- `AgentRouter` (`agent_router.py`): selects and executes the best-matching agent(s) asynchronously.
+- Shipped implementations (`expert_agents/`): `ResearchExpertAgent` (`research_agent.py`) and `CreativeExpertAgent` (`creative_agent.py`).
+- Runtime records (`runtime/`): session, run, task, message, handoff, tool call, meeting, and research records.
 
-- **Base class** (`expert_agent.py`): `ExpertAgent` is an abstract base class. Each agent declares its name, description, and `AgentCapability` entries (name, description, keywords, priority).
-- **Registry** (`agent_registry.py`): `AgentRegistry` discovers and retrieves agents by name or capability.
-- **Router** (`agent_router.py`): routes tasks to the best-matching agent.
-- **Templates** (`templates.py`): `AGENT_TEMPLATES` defines `research`, `creative`, and `custom` templates with default system prompts and recommended tools.
-- **Shipped agents** (`expert_agents/`): `creative_agent.py` and `research_agent.py`.
-
-See [Agents.md](Agents.md) for the registry API and the `agent_configs` persistence model.
-
-```python
-from airunner_services.agents import ExpertAgent  # via package exports
-
-# Custom agent: subclass ExpertAgent, register with AgentRegistry
-```
-
-> Retired: the former per-mode agent classes and mode-router entry points under the old `src/` tree no longer exist. The current agent surface is the expert-agent registry above, plus the workflow state machine below.
-
----
+See [Agents](Agents.md) for registry API details and the `agent_configs` table.
 
 ## Workflow State Machine
 
-The workflow state machine enables structured multi-phase execution.
-
-**Location**: `services/src/airunner_services/llm/agents/workflow_state.py`
-
-### Workflow State Structure
+The workflow state machine (`services/src/airunner_services/llm/agents/workflow_state.py`) tracks structured multi-phase execution:
 
 ```python
-from dataclasses import dataclass, field
-from enum import Enum
-
 class WorkflowType(Enum):
-    CODING = "coding"      # Legacy compatibility value
+    CODING = "coding"      # Legacy compatibility value (rejected by start_workflow)
     RESEARCH = "research"
     WRITING = "writing"
     MATH = "math"
@@ -197,55 +168,40 @@ class Phase(Enum):
 
 ### Predefined Workflows
 
-#### Coding Workflow
-```
-DISCOVERY → PLANNING → EXECUTION → REVIEW → COMPLETE
-    │           │           │           │
-    ▼           ▼           ▼           ▼
-Search code   Design    Write tests   Final
-Read files    TODOs     Write code    checks
-Take notes    Outline   Run tests
-```
+`start_workflow` supports `research`, `writing`, `math`, and `simple`. Passing `coding` returns a message directing the caller to use `simple` or one of the active structured workflows (`research`, `writing`, `math`).
 
-#### Research Workflow
-```
-DISCOVERY → PLANNING → EXECUTION → REVIEW → COMPLETE
-    │           │           │           │
-    ▼           ▼           ▼           ▼
-Web search   Outline   Write doc    Verify
-Gather       TODOs     Cite sources facts
-sources      Plan      Fill gaps
+Example `research` phase flow:
+
+```text
+DISCOVERY --> PLANNING --> EXECUTION --> REVIEW --> COMPLETE
+    |             |            |           |
+    v             v            v           v
+Web search    Outline      Write doc    Verify facts
+Gather        TODOs        Cite sources
+sources       Plan         Fill gaps
 ```
 
 ### Using Workflow Tools
 
-The LLM uses these tools (defined in `services/src/airunner_services/llm/agents/workflow_tools.py`) to manage its workflow:
+Workflow tools in `services/src/airunner_services/llm/agents/workflow_tools.py`:
 
 ```python
-# Start a structured workflow
-start_workflow(workflow_type="coding", task_description="Add user auth")
-
-# Check status
-get_workflow_status()  # → "Phase: PLANNING, TODOs: 2/5 complete"
-
-# Manage TODOs
-add_todo_item(title="Write auth tests", description="...")
+start_workflow(workflow_type="research", task_description="Survey local TTS options")
+get_workflow_status()
+add_todo_item(title="Compare backends", description="...")
 start_todo_item(todo_id="todo_1")
-complete_todo_item(todo_id="todo_1", summary="Tests written")
-
-# Transition phases
+complete_todo_item(todo_id="todo_1", summary="Comparison complete")
 transition_phase(to_phase="execution", reason="Planning complete")
-
-# Store/retrieve artifacts
-store_artifact(key="design_doc", value="...", artifact_type="text")
-retrieve_artifact(key="design_doc")
+store_artifact(key="summary", value="...", artifact_type="text")
+retrieve_artifact(key="summary")
+list_todos()
 ```
 
-Available function-level tools in `workflow_tools.py`: `start_workflow`, `create_custom_workflow`, `get_workflow_status`, `transition_phase`, `add_todo_item`, `start_todo_item`, `complete_todo_item`, `store_artifact`, `retrieve_artifact`, `list_todos`, plus state helpers (`get_current_state`, `set_current_state`, `reset_workflow_state`, `is_workflow_active`).
+State helpers in the same module: `get_current_state`, `set_current_state`, `reset_workflow_state`, and `is_workflow_active`.
 
 ### Dynamic Workflows
 
-The LLM can create custom workflows at runtime via `create_custom_workflow` and `create_dynamic_workflow` (`workflow_state.py`):
+The model can define custom phases at runtime via `create_custom_workflow`:
 
 ```python
 create_custom_workflow(
@@ -259,13 +215,9 @@ create_custom_workflow(
 )
 ```
 
----
-
 ## Code Execution
 
-### Restricted Builtins
-
-`services/src/airunner_services/llm/core/code_sandbox.py` provides a restricted builtins namespace (`SAFE_BUILTINS`, `create_safe_builtins()`) for tool execution:
+`services/src/airunner_services/llm/core/code_sandbox.py` provides a restricted builtins mapping (`SAFE_BUILTINS`, `create_safe_builtins()`):
 
 ```python
 from airunner_services.llm.core.code_sandbox import create_safe_builtins
@@ -273,40 +225,32 @@ from airunner_services.llm.core.code_sandbox import create_safe_builtins
 safe_builtins = create_safe_builtins()
 ```
 
-**Security note (from the module docstring):** this module is *not* a security boundary on its own. Python `exec` cannot be safely sandboxed by removing builtins alone; a crafted tool can still reach `object.__subclasses__` or the import machinery. The module treats the restricted-builtins namespace strictly as defense-in-depth. The actual gate that decides whether a custom tool may run at all is the `safety_validated` flag on the tool record (`airunner_services.database.models.llm_tool.LLMTool`, `ToolManager._load_custom_tools`).
+**Security boundary note:** `code_sandbox.py` is defense-in-depth, not a standalone security boundary. Removing Python builtins cannot safely sandbox `exec` on its own because crafted code can still traverse `object.__subclasses__` or import internals. The gate that determines whether a custom database-stored tool can run at all is `LLMTool.safety_validated` (`services/src/airunner_services/database/models/llm_tool.py`), enforced by `ToolManager._load_custom_tools()`.
 
-**Deliberately absent builtins:** `format`, `hasattr`/`getattr`, and `dir` (object-graph walking and introspection machinery). Denylisted calls (`exec`, `eval`, `compile`, `__import__`, `getattr`/`setattr`/`delattr`, `globals`, `locals`, `vars`, `open`, `input`, `breakpoint`, `help`, `memoryview`) and module roots (`os`, `sys`, `subprocess`, `shutil`, `socket`, `ctypes`, `pathlib`, `importlib`) are rejected by `llm_tool.py` validation.
-
-**Available in the sandbox namespace:**
-- Safe builtins (math, string ops, collections)
-- `json` and `re` modules
-- Registered tools as callable functions
-
----
+- **Omitted builtins**: `format`, `hasattr`, `getattr`, and `dir`.
+- **Rejected by `LLMTool` validation**: denylisted calls (`exec`, `eval`, `compile`, `__import__`, `getattr`/`setattr`/`delattr`, `globals`, `locals`, `vars`, `open`, `input`, `breakpoint`, `help`, `memoryview`) and denylisted module roots (`os`, `sys`, `subprocess`, `shutil`, `socket`, `ctypes`, `pathlib`, `importlib`).
 
 ## File Locations Summary
 
 | Component | Location |
-|-----------|----------|
+|---|---|
+| Workflow Manager | `services/src/airunner_services/llm/workflow_manager.py` |
 | Tool Registry | `services/src/airunner_services/llm/core/tool_registry.py` |
-| Tool Search | `services/src/airunner_services/llm/core/tool_search.py`, `tool_schema.py` |
-| Tool Search Tool | `services/src/airunner_services/llm/tools/tool_search_tool.py` |
+| Tool Manager | `services/src/airunner_services/llm/tool_manager.py` |
+| Tool Filtering & Classification | `services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`, `tool_classification_mixin.py` |
+| Tool Search | `services/src/airunner_services/llm/core/tool_search.py`, `tool_schema.py`, `llm/tools/tool_search_tool.py` |
 | Restricted Builtins | `services/src/airunner_services/llm/core/code_sandbox.py` |
-| Built-in Tools | `services/src/airunner_services/llm/tools/` |
-| Tool Manager Tools | `services/src/airunner_services/llm/managers/tools/` |
+| Built-in Tools | `services/src/airunner_services/llm/tools/`, `tools/web_tools.py` |
+| Tool Manager Helpers | `services/src/airunner_services/llm/managers/tools/` |
 | Custom Tool Model | `services/src/airunner_services/database/models/llm_tool.py` |
-| Workflow State | `services/src/airunner_services/llm/agents/workflow_state.py` |
-| Workflow Tools | `services/src/airunner_services/llm/agents/workflow_tools.py` |
-| Workflow Prompts | `services/src/airunner_services/llm/agents/workflow_prompts.py` |
-| Expert Agents | `services/src/airunner_services/agents/` |
-| Agent Registry | `services/src/airunner_services/agents/agent_registry.py` |
-| Agent Templates | `services/src/airunner_services/agents/templates.py` |
+| Workflow State, Tools, Prompts | `services/src/airunner_services/llm/agents/workflow_state.py`, `workflow_tools.py`, `workflow_prompts.py` |
+| Expert Agents & Registry | `services/src/airunner_services/agents/` |
 | Agent Runtime Records | `services/src/airunner_services/agents/runtime/` |
-
----
 
 ## See Also
 
-- [Tools.md](Tools.md) - Tool reference guide
-- [Agents.md](Agents.md) - Agent management
-- [Architecture.md](Architecture.md) - System architecture
+- [Tools](Tools.md) - Built-in tool reference
+- [Agents](Agents.md) - Expert agent registry and persistence
+- [Auto Mode Tool Classification](Auto-Mode-Tool-Classification.md) - Per-request category selection
+- [Workflows](Workflows.md) - Workflow manager and tools
+- [Architecture](Architecture.md) - System architecture

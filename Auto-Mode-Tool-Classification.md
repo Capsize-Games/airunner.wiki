@@ -1,117 +1,76 @@
-# Auto Mode Intelligent Tool Classification
+# Auto Mode Tool Classification
 
-> **Scope note:** AI Runner is a headless daemon with HTTP/WebSocket APIs.
-> There is no desktop GUI or chat dropdown. This document describes the
-> per-request tool selection behavior used by the service.
+AI Runner runs a single LangGraph workflow (`WorkflowManager` in `services/src/airunner_services/llm/workflow_manager.py`) and limits tool availability per request rather than routing across separate mode subgraphs. When a caller omits `tool_categories` from an LLM request, the service selects tool categories automatically using request-local heuristics and the active chat model.
 
-## Overview
+## Request Semantics
 
-When a caller omits `tool_categories` from an LLM request, the service selects
-tool categories automatically instead of binding every registered tool. The
-classifier combines fast request-local heuristics with an LLM-based
-classification step. It cannot be tuned through a UI; selection is driven by
-the request fields described below.
+Tool selection is planned per request from `LLMRequest.tool_categories` (see `services/src/airunner_services/llm/managers/request_preparation.py` and `services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`):
 
-## How It Works
-
-### Request semantics
-
-Tool selection is planned per request from `LLMRequest.tool_categories`
-(see `services/src/airunner_services/llm/managers/request_preparation.py` and
-`services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`):
-
-| Value | Behavior |
+| Request value | Behavior |
 |---|---|
-| omitted / `None` (via the LLM request path) | Auto-select categories for this prompt (see below) |
-| `[]` | No tools, except the `knowledge` category which is always included unless the prompt is a greeting/simple prompt or raw mode is on |
-| `["search", "math"]` (explicit list) | Only those categories, plus the always-included `knowledge` category |
-| `force_tool` set | Restricts the toolset to that one tool |
+| Omitted / `None` (with auto-select enabled) | Auto-select categories for the prompt (flow below) |
+| `[]` | No tools, except `knowledge`, which is added unless the prompt is a greeting/simple prompt or raw mode is enabled |
+| Explicit list (e.g. `["search", "math"]`) | Only those categories (after alias resolution), plus `knowledge` |
+| `force_tool` set | Restricts the request to that single named tool |
 
-When no `LLMRequest` is present at all, no filtering is applied and all tools
-are used. The `APPLICATION_COMMAND` action also returns all tools
-(`services/src/airunner_services/llm/tool_manager.py`).
+When no `LLMRequest` is present, no filtering is applied and all tools are bound. The `APPLICATION_COMMAND` action also exposes all tools (`services/src/airunner_services/llm/tool_manager.py`).
 
-### Auto-selection flow
+### Category Aliases
 
-The auto path is implemented by
-`ToolFilteringMixin._auto_select_tool_categories()`
-(`services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`):
+`ToolFilteringMixin.CATEGORY_ALIASES` normalizes legacy or shorthand category names before filtering:
 
-1. **Direct datetime route** — prompts like "what time is it" or "what's the
-   date" resolve to the `system` category and force `get_current_datetime`.
-2. **Greeting / simple-prompt short-circuit** — greetings and casual prompts
-   (for example "hello", "how are you?", "tell me a joke") and constrained
-   "reply with one digit" style prompts select no categories.
-3. **Search trigger** — prompts containing search keywords (for example
-   "search", "look up", "web", "latest") select the `search` category.
-4. **LLM classification** — otherwise
-   `ToolClassificationMixin._classify_prompt_for_tools()`
-   (`services/src/airunner_services/llm/managers/mixins/tool_classification_mixin.py`)
-   asks the active chat model to reply with comma-separated category names or
-   `none`. The reply is parsed against the available categories; when no
-   valid category parses, the service falls back to `search`. When
-   classification is unavailable (for example no model is configured), the
-   fallback is a broad set: `search`, `knowledge`, `system`, `math`.
+| Alias | Resolved category |
+|---|---|
+| `user_data` | `knowledge` |
+| `memory` | `knowledge` |
+| `agent` | `system` |
+| `agents` | `system` |
 
-The `knowledge` category is always added to non-empty explicit and
-auto-selected lists (`ALWAYS_INCLUDE_CATEGORIES` in the filtering mixin).
+## Auto-Selection Flow
+
+`ToolFilteringMixin._auto_select_tool_categories()` routes prompts in order:
+
+1. **Direct datetime route**: prompts asking for the current time or date select `system` and force `get_current_datetime`.
+2. **Greeting and simple-prompt short-circuit**: greetings, casual small talk, and constrained reply prompts (such as single-digit reply instructions) select no categories.
+3. **Search trigger**: prompts containing web-search keywords select the `search` category.
+4. **LLM classification**: otherwise `ToolClassificationMixin._classify_prompt_for_tools()` (`services/src/airunner_services/llm/managers/mixins/tool_classification_mixin.py`) asks the active chat model to reply with comma-separated category names or `none`. If no valid category parses from the reply, the service defaults to `search`. If classification is unavailable (for example, no chat model is ready), it falls back to `["search", "knowledge", "system", "math"]`.
+
+`ALWAYS_INCLUDE_CATEGORIES = {"knowledge"}` adds `knowledge` to non-empty explicit and auto-selected category sets.
 
 ## Tool Categories
 
-Categories live in `ToolCategory`
-(`services/src/airunner_services/llm/core/tool_registry.py`):
+Categories are defined in `ToolCategory` (`services/src/airunner_services/llm/core/tool_registry.py`):
 
-- Mode-oriented: `author`, `code`, `research`, `qa`
-- General: `chat`, `image`, `system`, `file`, `math`, `conversation`,
-  `mood`, `analysis`, `workflow`, `generation`, `project`, `knowledge`
-- Legacy (still accepted): `search`, `rag`, `user`
+- **Task-oriented**: `author`, `code`, `research`, `qa`
+- **General**: `chat`, `image`, `system`, `file`, `math`, `conversation`, `mood`, `analysis`, `workflow`, `generation`, `project`, `knowledge`
+- **Legacy (still routed)**: `search`, `rag`, `user`
 
-The `search` and `rag` categories remain in use for web/RAG tools; the
-registry docstring marks them as legacy, but the code still routes them.
+`search` and `rag` remain actively used by web search and document RAG tools.
 
 ## Usage
 
-### Via the service API
+### Via the Service API
 
-HTTP clients choose tools by sending (or omitting) request fields on the LLM
-endpoints under `services/src/airunner_services/api/routes/`. Omitting the
-category field triggers auto-selection; sending `[]` disables tools (subject
-to the always-included `knowledge` rule above); sending an explicit list
-restricts tools to those categories.
+HTTP and WebSocket callers control tool selection by omitting or setting `tool_categories` (or `force_tool`) on LLM requests routed through `services/src/airunner_services/api/routes/`. Programmatic callers construct an `LLMRequest` (`services/src/airunner_services/llm/llm_request.py`).
 
-Programmatic use constructs an `LLMRequest`
-(`services/src/airunner_services/llm/llm_request.py`) with the desired fields
-and passes it through the request handling path.
+### For Developers
 
-### For developers
+- Register tools with `@tool(category=ToolCategory.<NAME>)` so they appear in category lookups.
+- The classifier prompt enumerates `ToolCategory` values automatically.
+- Auto-selection emits `tool_analyzer` workflow events while running so stream consumers can observe selection progress.
+- Classifier replies and chosen categories are logged by `ToolClassificationMixin` (`"LLM classification response: ..."` and `"Auto mode (LLM): Selected ..."`).
 
-- Register a tool with `@tool(category=ToolCategory.X)` so it is discoverable
-  by the classifier's available-category list.
-- The classifier prompt lists every value of `ToolCategory`, so new
-  categories are automatically available for selection. Whether a prompt
-  maps to them depends on the model reply and the heuristic triggers above.
-- Tool selection status is emitted as `tool_analyzer` workflow events while
-  the auto path runs, so consumers of the stream can observe
-  starting/completed selection updates.
-- Debugging: the service logs the classifier reply and the selected
-  categories (`"LLM classification response: ..."` and
-  `"Auto mode (LLM): Selected ..."`) in `ToolClassificationMixin`. There is
-  no standalone classifier module to call directly.
+Note on retired mode routing: earlier designs proposed separate LangGraph subgraphs (`ModeRouter`, `ParentGraphBuilder`, per-mode agent classes, and `use_mode_routing` / `mode_override` columns). Those columns were dropped in Alembic revision `48b1c0d3e4f5_drop_retired_mode_routing_columns`, and per-request category filtering plus [Agents](Agents.md) (`AgentRegistry` / `AgentRouter`) handle specialization instead.
 
 ## Troubleshooting
 
-- **Too few tools selected** — the heuristics or the LLM reply chose no
-  categories. Send an explicit `tool_categories` list, or set `force_tool`
-  for one-call tools.
-- **Tool "missing"** — check the tool's `ToolCategory` and whether it is
-  defer-loaded: `ToolManager.get_tools_by_categories()` skips deferred tools
-  unless `include_deferred=True`.
-- **Classifier unavailable** — the service falls back to the broad set
-  (`search`, `knowledge`, `system`, `math`). Ensure a chat model is loaded;
-  the classification LLM is the active chat model.
+- **Too few tools selected**: heuristics or the classifier returned no categories. Send an explicit `tool_categories` list or set `force_tool`.
+- **Expected tool missing**: verify the tool's `ToolCategory` and whether `defer_loading=True` is set. `ToolManager.get_tools_by_categories()` skips deferred tools unless `include_deferred=True`.
+- **Classifier unavailable**: the service falls back to `["search", "knowledge", "system", "math"]`. Ensure a chat model is loaded, because classification runs on the active chat model.
 
 ## Related Documentation
 
-- [[Mode-Based-Architecture]] - Tool category organization
-- [[Tool-Agent-System]] - Tool registration and discovery
-- [[Architecture]] - Daemon, API, and runtime layout
+- [Tool & Agent System](Tool-Agent-System.md) - Tool registry, workflow state, and agent architecture
+- [Tools](Tools.md) - Built-in tool inventory
+- [Agents](Agents.md) - Keyword-scored expert agents
+- [Architecture](Architecture.md) - Daemon, API, and runtime layout

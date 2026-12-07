@@ -1,14 +1,12 @@
-## AI Runner Extensions
+# AI Runner Extensions
 
-The Qt GUI plugin system previously documented here — an `extensions` directory under the AI Runner base path, `BasePlugin` / `BaseWidget` classes, PySide6 `QWidget` widgets, and `SignalCode` communication — is retired. There is no GUI, no `BasePlugin`, no `BaseWidget`, and no widget system in the current headless service.
+AI Runner is a headless service; the retired Qt GUI plugin system (`BasePlugin`, `BaseWidget`, `PluginLoader`, and `~/.local/share/airunner/plugins/`) is no longer part of the codebase. Extending the service today means registering custom LLM tools through `ToolRegistry`.
 
-Extension in the current codebase means LLM tool extensions: external code can register additional tools through the same `ToolRegistry` used by built-in tools. There is no separate widget/plugin install directory and no `--debug` plugin log directory documented for this system.
+## Tool Extensions
 
-## Tool extensions
+Built-in tools register via the `@tool` decorator in `airunner_services.llm.core.tool_registry` (see [Tools](Tools.md)). Both `airunner_services.llm.tools` and `ToolRegistry` check for an optional `airunner_services.llm.core.extensions_loader.load_extensions` hook inside a best-effort `try/except` block so external tool loaders can run after built-in tools and override a tool by registering the same name without breaking imports when no extension loader is installed.
 
-Built-in tools register through the `@tool` decorator in `airunner_services.llm.core.tool_registry` (see [Tools](Tools.md)). When `airunner_services.llm.tools` is imported, explicitly enabled external extensions are loaded last through the extensions loader and may override a built-in tool by registering the same name. Extensions are optional and must never break tool import.
-
-To add a tool, register a function with `@tool` using the current import path and `ToolCategory`:
+To register a tool against the service registry:
 
 ```python
 from airunner_services.llm.core.tool_registry import ToolCategory, tool
@@ -24,9 +22,10 @@ def my_custom_tool(param: str) -> str:
     return f"Processed: {param}"
 ```
 
-Keep extension code outside the `services/` checkout or as an explicitly enabled module; do not put widget code back into the service, since there is no GUI to display it.
+Keep extension code outside the core service modules or in an explicitly imported package, and do not add GUI widget code to `services/`.
 
-## See also
+## See Also
 
-- [Tools](Tools.md) — the tool registry and built-in tools.
-- [Plugins](Plugins.md) — retirement note for the old plugin system.
+- [Tools](Tools.md) - Built-in tool inventory and registration
+- [Tool & Agent System](Tool-Agent-System.md) - Registry, workflow state, and sandbox validation
+- [Architecture](Architecture.md) - Service package boundaries

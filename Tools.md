@@ -1,110 +1,102 @@
 # LLM Tools
 
-AI Runner provides LLM tools that let the model interact with external services, manage knowledge, search the web, and perform local operations. Tools are registered through the service's own `ToolRegistry` (not LangChain's `StructuredTool`).
+AI Runner provides LLM tools for web search, document retrieval, knowledge storage, math, file operations, image generation, and workflow tracking. Tools register through the service's decorator-based `ToolRegistry` (`services/src/airunner_services/llm/core/tool_registry.py`).
 
 ## Overview
 
-Tools are Python functions registered with the `@tool` decorator from `airunner_services.llm.core.tool_registry`. Importing `airunner_services.llm.tools` registers every built-in tool; the registry then routes calls and, by default with `defer_loading=True`, keeps most tools out of the initial prompt context to be discovered on demand via the `search_tools` tool.
+Importing `airunner_services.llm.tools` registers built-in tool modules (`author_tools`, `companion_memory_tools`, `conversation_tools`, `generation_tools`, `image_tools`, `knowledge_tools`, `math_tools`, `mood_tools`, `qa_tools`, `rag_tools`, `reasoning_tools`, `research_rag_tools`, `research_validation_tools`, `system_tools`, `user_data_tools`), web tools (`services/src/airunner_services/tools/web_tools.py`), and long-running project tools (`airunner_services.llm.long_running.tools`). Workflow tools live in `services/src/airunner_services/llm/agents/workflow_tools.py`, and tool discovery lives in `services/src/airunner_services/llm/tools/tool_search_tool.py`.
 
-Built-in tool modules live in `services/src/airunner_services/llm/tools/` (`author_tools`, `companion_memory_tools`, `conversation_tools`, `generation_tools`, `image_tools`, `knowledge_tools`, `math_tools`, `mood_tools`, `qa_tools`, `rag_tools`, `reasoning_tools`, `research_rag_tools`, `research_validation_tools`, `system_tools`, `user_data_tools`, `tool_search_tool`), plus web tools in `services/src/airunner_services/tools/web_tools.py` and workflow tools in `services/src/airunner_services/llm/agents/workflow_tools.py`. Long-running project tools register from `airunner_services.llm.long_running.tools`.
+Most tools default to `defer_loading=True` so they stay out of the initial prompt until discovered via `search_tools`. When binding tools for LangChain/LangGraph execution, `ToolManager._get_tool_by_name()` (`services/src/airunner_services/llm/tool_manager.py`) wraps each registry entry through `_wrap_tool_with_dependencies()` and attaches `.name`, `.description`, `.return_direct`, and `.category`.
 
-## Tool categories
+## Tool Categories
 
-Tools are organized by `ToolCategory` in `tool_registry.py`. Current categories include:
+`ToolCategory` values in `services/src/airunner_services/llm/core/tool_registry.py`:
 
-- Mode-specific: `AUTHOR`, `CODE`, `RESEARCH`, `QA`
-- Cross-mode: `CHAT`, `IMAGE`, `SYSTEM`, `FILE`, `MATH`, `CONVERSATION`, `MOOD`, `ANALYSIS`, `WORKFLOW`, `GENERATION`, `PROJECT`, `KNOWLEDGE`
-- Legacy (kept for backward compatibility): `SEARCH`, `RAG`, `USER`
+- **Task-oriented**: `AUTHOR`, `CODE`, `RESEARCH`, `QA`
+- **Cross-mode**: `CHAT`, `IMAGE`, `SYSTEM`, `FILE`, `MATH`, `CONVERSATION`, `MOOD`, `ANALYSIS`, `WORKFLOW`, `GENERATION`, `PROJECT`, `KNOWLEDGE`
+- **Legacy (still routed)**: `SEARCH`, `RAG`, `USER`
 
-## Built-in tools by area
+## Built-in Tools by Area
 
-### Web search and scraping
-
-| Tool | Description |
-|---|---|
-| `search_web` | Search the web via DuckDuckGo (`tools/web_tools.py`). |
-| `search_news` | Search recent news via DuckDuckGo news search (`tools/web_tools.py`). |
-| `scrape_website` | Fetch and extract content from a URL (`tools/web_tools.py`). |
-| `intelligent_crawl` | Crawl pages with LLM guidance (`llm/tools/intelligent_crawl_tool.py`). |
-
-Search providers live in `tools/search_providers/`: `DuckDuckGoProvider` (web and news search) and `ArxivProvider` (arXiv academic papers). There is no Google Custom Search, Wikipedia, NewsAPI, StackExchange, GitHub, or OpenLibrary tool in the current codebase.
-
-**Example:**
-```
-User: "What's the latest news about AI?"
-AI: [calls search_news(query="artificial intelligence news")]
-```
-
-### Knowledge and RAG
+### Web Search and Scraping
 
 | Tool | Description |
 |---|---|
-| `record_knowledge` | Save a fact to the knowledge base. |
-| `recall_knowledge` | Recall stored knowledge. |
-| `read_knowledge_file` | Read a knowledge file. |
-| `update_knowledge` | Update stored knowledge. |
-| `delete_knowledge` | Delete stored knowledge. |
-| `list_knowledge_files` | List knowledge files. |
-| `rag_search` | Search indexed documents. |
-| `search_knowledge_base_documents` | Search knowledge base documents. |
-| `save_to_knowledge_base` | Save content to the knowledge base. |
-| `search_document_chunks` | Search indexed document chunks. |
+| `search_web` | Search the web via DuckDuckGo (`tools/web_tools.py`) |
+| `search_news` | Search recent news via DuckDuckGo (`tools/web_tools.py`) |
+| `scrape_website` | Fetch and extract main content from a URL (`tools/web_tools.py`) |
+| `intelligent_crawl` | Crawl pages with LLM guidance (`llm/tools/intelligent_crawl_tool.py`) |
 
-### System and utility
+Search providers live in `services/src/airunner_services/tools/search_providers/`: `DuckDuckGoProvider` (web and news, no API key required) and `ArxivProvider` (arXiv public API).
+
+### Knowledge, Companion Memory, and RAG
 
 | Tool | Description |
 |---|---|
-| `get_current_datetime` | Get current date and time. |
-| `list_directory` | List files in a directory. |
-| `read_file` | Read a file. |
-| `write_file` | Write a file. |
-| `quit_application` | Stop the application. |
-| `toggle_tts` | Enable/disable text-to-speech. |
+| `record_knowledge`, `recall_knowledge` | Store and search daily markdown user facts (`knowledge_tools.py`) |
+| `read_knowledge_file`, `update_knowledge`, `delete_knowledge`, `list_knowledge_files` | Manage daily knowledge files (`knowledge_tools.py`) |
+| `store_user_data`, `get_user_data` | Store and retrieve user profile data (`user_data_tools.py`) |
+| `record_companion_fact`, `recall_companion_facts`, `update_companion_fact`, `retract_companion_fact`, `recall_companion_turns` | Scoped companion memory operations (`companion_memory_tools.py`) |
+| `rag_search`, `search_knowledge_base_documents`, `save_to_knowledge_base` | Search and manage indexed RAG documents (`rag_tools.py`) |
+| `search_document_chunks`, `update_research_summary`, `get_research_summary` | Research chunk retrieval and summaries (`research_rag_tools.py`) |
 
-There is no `get_weather` or `calculate` tool. Weather is provided as a `WeatherMixin` prompt helper for the agent manager (Open-Meteo based, via the `llm_weather` extra), not as a registered tool. Math is provided by `sympy_compute`, `numpy_compute`, and `python_compute` (`llm/tools/math_tools.py`).
-
-### Conversation, mood, and generation
+### Math and Reasoning
 
 | Tool | Description |
 |---|---|
-| `clear_chat_history` | Clear chat history (not `clear_conversation`). |
-| `get_conversation_summary` | Summarize the conversation. |
-| `load_conversation` | Load a conversation. |
-| `update_mood` | Update the AI's mood state. |
-| `generate_direct_response` | Generate a direct text response. |
-| `generate_description` | Generate a description. |
-| `categorize` | Categorize text. |
+| `sympy_compute` | Symbolic algebra and calculus (`math_tools.py`) |
+| `numpy_compute` | Numerical array computation (`math_tools.py`) |
+| `python_compute` | Sandboxed Python calculation (`math_tools.py`) |
+| `polya_reasoning`, `chain_of_thought` | Structured reasoning helpers (`reasoning_tools.py`) |
 
-### Image tools
+### System, Files, and Discovery
 
 | Tool | Description |
 |---|---|
-| `generate_image` | Generate an image from a text prompt. Adapts to the currently selected image generator's capabilities (`llm/tools/image_tools.py`). |
-| `set_image_dimensions` | Set image dimensions. |
-| `clear_canvas` | Clear the canvas. |
-| `open_image` | Open an image. |
-| `get_image_model_info` | Read image model information. |
+| `get_current_datetime` | Return current date and time (`system_tools.py`) |
+| `list_directory`, `read_file`, `write_file` | Path-validated file operations (`system_tools.py`) |
+| `quit_application`, `toggle_tts` | Service control actions (`system_tools.py`) |
+| `search_tools`, `list_available_tools` | Discover deferred and registered tools (`tool_search_tool.py`) |
 
-There is no `describe_image` tool.
+Weather context is injected through `WeatherMixin` (Open-Meteo, `llm_weather` extra) rather than a registered tool.
 
-## Web content extraction
+### Conversation, Mood, Writing, QA, and Generation
 
-`WebContentExtractor` (`tools/web_content_extractor.py`) fetches, extracts, cleans, caches, and summarizes main content from web pages. It uses Scrapy, Twisted, Trafilatura, and Sumy for extraction and summarization.
+| Tool | Description |
+|---|---|
+| `clear_chat_history`, `get_conversation_summary`, `load_conversation` | Conversation controls (`conversation_tools.py`) |
+| `update_mood` | Update chatbot mood state (`mood_tools.py`) |
+| `generate_direct_response`, `generate_description`, `categorize` | Direct text generation and classification (`generation_tools.py`) |
+| `improve_writing`, `check_grammar`, `find_synonyms`, `analyze_writing_style` | Writing tools (`author_tools.py`) |
+| `verify_answer`, `score_answer_confidence`, `extract_answer_from_context`, `generate_clarifying_questions`, `rank_answer_candidates`, `identify_answer_type` | Question-answering helpers (`qa_tools.py`) |
+
+### Image Tools
+
+| Tool | Description |
+|---|---|
+| `generate_image` | Generate an image from a text prompt, adapting to the active generator's capabilities (`image_tools.py`) |
+| `set_image_dimensions` | Set target image width and height |
+| `clear_canvas`, `open_image`, `get_image_model_info` | Image state and model metadata actions |
+
+## Web Content Extraction
+
+`WebContentExtractor` (`services/src/airunner_services/tools/web_content_extractor.py`) fetches, extracts, cleans, caches, and summarizes web pages using Scrapy, Twisted, Trafilatura, and Sumy:
 
 ```python
 from airunner_services.tools.web_content_extractor import WebContentExtractor
 
-# Fetch and extract main content from a URL
+# Fetch a URL and return extracted text
 text = WebContentExtractor.fetch_and_extract("https://example.com/article")
+
+# Fetch with metadata
+result = WebContentExtractor.fetch_and_extract_with_metadata(
+    "https://example.com/article"
+)
 ```
 
-Note the API: `fetch_and_extract(url, use_cache=True)` fetches by URL. `extract(content)` takes already-fetched HTML content as a string and returns extracted text; it does not take a URL and there is no `main_text` attribute. Use `fetch_and_extract_with_metadata(url)` for text plus metadata.
+`WebContentExtractor.extract(content)` accepts an already-fetched HTML string and returns extracted text.
 
-There is no `AggregatedSearchTool`; multi-source search described under that name does not exist in the codebase.
-
-## Tool registration
-
-Use the `@tool` decorator from the current import path:
+## Registering a Custom Tool
 
 ```python
 from airunner_services.llm.core.tool_registry import ToolCategory, tool
@@ -122,27 +114,23 @@ def my_custom_tool(param1: str, param2: int = 10) -> str:
     return f"Result: {param1}, {param2}"
 ```
 
-The decorator accepts `name`, `category`, `description`, `return_direct`, `requires_agent`, `requires_api`, `defer_loading`, `keywords`, `allowed_callers`, and `input_examples`. `defer_loading` defaults to `True`; set it to `False` for tools that should always be in the initial context.
+Supported decorator arguments: `name`, `category`, `description`, `return_direct`, `requires_agent`, `requires_api`, `defer_loading` (default `True`), `keywords`, `allowed_callers`, and `input_examples`.
 
-There is no `execute_code` tool that runs LLM-generated Python to orchestrate other tools.
+## Search Dependencies
 
-## Configuration
-
-### Installing search dependencies
-
-The `search` extra provides the web search runtime dependencies (`ddgs`, `aiohttp`, Scrapy, Twisted, Trafilatura):
+The `search` extra in `services/setup.py` supplies `ddgs`, `aiohttp`, `google-api-python-client`, `scrapy`, `Twisted`, and `trafilatura`:
 
 ```bash
-pip install "airunner-services[search]"
+uv pip install -e "./services[search]"
 ```
 
-### API keys
-
-No `GOOGLE_API_KEY`, `GOOGLE_CSE_ID`, `NEWS_API_KEY`, or `OPENWEATHER_API_KEY` configuration appears in the current tool code. Web search uses DuckDuckGo without an API key; arXiv uses its public API via `ArxivProvider`.
+Built-in web search (`DuckDuckGoProvider`) and paper lookup (`ArxivProvider`) require no API keys.
 
 ## See Also
 
-- [Tool-Agent-System](Tool-Agent-System.md) - Complete tool/agent architecture
-- [Knowledge System](Knowledge-System.md) - Long-term memory
-- [RAG Search](Rag-Search.md) - Document search
+- [Tool & Agent System](Tool-Agent-System.md) - Tool registry, workflow state, and agent architecture
+- [Auto Mode Tool Classification](Auto-Mode-Tool-Classification.md) - Per-request category selection
+- [Extensions](Extensions.md) - Registering external tools
+- [Knowledge System](Knowledge-System.md) - Long-term user memory
+- [RAG Search](Rag-Search.md) - Document retrieval
 - [Architecture](Architecture.md) - System design

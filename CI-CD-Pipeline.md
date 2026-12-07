@@ -1,102 +1,93 @@
 # AI Runner CI/CD Pipeline
 
-This document describes the Continuous Integration and Continuous Deployment automation in this repository. AI Runner ships a headless daemon and FastAPI service; there are no desktop application builds.
+This page documents the GitHub Actions workflows and release packaging targets in `Capsize-Games/airunner`. The pipeline builds and validates the headless service, native Python launcher, Debian packages, and headless Docker image.
 
-## Overview
+## Repository Artifacts Built by the Pipeline
 
-The repository uses GitHub Actions for CI and release automation, Docker for the headless server image, and PyPI plus Debian packaging for distribution. The pipeline verifies code with the Hybrid Runtime CI workflow, reviews dependencies on pull requests, and builds release artifacts through the PyPI Distribution and CORE Debian candidate workflows.
+- `services/`: headless daemon, FastAPI server, runtime orchestration, downloads, and persistence (`airunner-services`).
+- `native/`: Python launcher (`airunner-native`) and runtime layout helpers (`airunner-native`).
+- `airunner-common` (separate repository): shared contracts and settings (`airunner-common~=6.1.8`).
+- `Dockerfile`: headless server image based on `nvidia/cuda:12.9.2-devel-ubuntu24.04` with `ARG AIRUNNER_INSTALL_PROFILES=linux-release`.
+- `docker-compose.dev.yml` and `docker-compose.release.yml`: development and published-image Compose files, both binding `127.0.0.1:8080`.
+- `deployment/systemd/`: systemd unit templates for the headless server.
 
-## Repository layout the pipeline builds
+## GitHub Actions Workflows
 
-- `services/` — the daemon, FastAPI routes, runtime orchestration, downloads, and persistence (`airunner-services`).
-- `native/` — the Python launcher and runtime layout helpers (`airunner-native` entry point `airunner-native`).
-- `airunner-common` — a separate repository providing shared contracts and settings.
-- `Dockerfile` at the repository root — the headless server image. It is based on `nvidia/cuda:12.9.2-devel-ubuntu24.04` and defaults to `ARG AIRUNNER_INSTALL_PROFILES=linux-release`.
-- `docker-compose.dev.yml` and `docker-compose.release.yml` — checkout development and published-image configurations. Both bind `127.0.0.1:8080`.
-- `deployment/systemd/` — systemd unit templates for the headless server.
+All workflow definitions live under `.github/workflows/`:
 
-## GitHub Actions workflows
-
-All workflow files live in `.github/workflows/`. The workflow names (`name:` field) are:
-
-| Workflow | File |
-|---|---|
-| `CORE Debian candidate` | `core-debian-candidate.yml` |
-| `CUDA native build bootstrap` | `cuda-build-image-inventory.yml` |
-| `CUDA wheel notice-complete candidate` | `cuda-notice-complete-candidate.yml` |
-| `Dependency review` | `dependency-review.yml` |
-| `Docker Release` | `docker-release.yml` |
-| `Hybrid Runtime CI` | `eval-tests.yml` |
-| `libzim candidate validation` | `libzim-candidate-validation.yml` |
-| `PyPI Distribution` | `pypi-dispatch.yml` |
-| `Runtime wheel hardening candidates` | `runtime-wheel-hardening.yml` |
-| `Triton redistributable subset candidate` | `triton-subset-candidate.yml` |
+| Workflow name | File | Triggers |
+|---|---|---|
+| `Hybrid Runtime CI` | `eval-tests.yml` | PRs and pushes to `master`, `llm-refactor`, `hybrid-runtime-foundation`; manual dispatch |
+| `Dependency review` | `dependency-review.yml` | PRs targeting `master` |
+| `PyPI Distribution` | `pypi-dispatch.yml` | Published releases; manual dispatch |
+| `Docker Release` | `docker-release.yml` | Completed `Hybrid Runtime CI` on `master`; published releases; manual dispatch |
+| `CORE Debian candidate` | `core-debian-candidate.yml` | Manual dispatch |
+| `CUDA native build bootstrap` | `cuda-build-image-inventory.yml` | PRs touching workflow or llama-cpp-python patch; manual dispatch |
+| `CUDA wheel notice-complete candidate` | `cuda-notice-complete-candidate.yml` | PRs touching workflow or CUDA wheel inputs; manual dispatch |
+| `libzim candidate validation` | `libzim-candidate-validation.yml` | PRs touching libzim candidate inputs; manual dispatch |
+| `Runtime wheel hardening candidates` | `runtime-wheel-hardening.yml` | PRs touching workflow or hardening inputs; manual dispatch |
+| `Triton redistributable subset candidate` | `triton-subset-candidate.yml` | PRs touching Triton subset inputs; manual dispatch |
 
 ### Hybrid Runtime CI (`eval-tests.yml`)
 
-The `Hybrid Runtime CI` workflow is the main test workflow. It runs on pull requests and pushes to the `master`, `llm-refactor`, and `hybrid-runtime-foundation` branches, and can be triggered manually with `workflow_dispatch`. It sets `PYTHON_VERSION: "3.13"` and runs runtime contract tests, runtime smoke checks, and packaging gates. The services test suite is collected from `services/tests` (see `testpaths` in the root `pyproject.toml`).
+The main CI workflow runs on Python `3.13` across three jobs:
 
-### Dependency review (`dependency-review.yml`)
+- `runtime-contract-tests`: safety, authentication, download, migration, and API contract tests under `services/tests/`.
+- `runtime-smoke`: `--llm-runtime-smoke`, `--stt-runtime-smoke`, `--art-runtime-smoke`, and `--tts-runtime-smoke` via `scripts/run_tests.py`.
+- `packaging-gates`: import-boundary, dead-module, and wheel artifact validation.
 
-The `Dependency review` workflow runs on pull requests targeting `master`. It uses the dependency review action to scan changed dependency manifests for known vulnerabilities and always posts a summary comment in the pull request (`comment-summary-in-pr: always`).
+### Dependency Review (`dependency-review.yml`)
+
+Scans changed dependency manifests on pull requests targeting `master` for known vulnerabilities and posts a summary comment (`comment-summary-in-pr: always`).
 
 ### PyPI Distribution (`pypi-dispatch.yml`)
 
-The `PyPI Distribution` workflow handles Python distribution builds. It runs when releases are published and on manual `workflow_dispatch`. Dispatch inputs include:
+Builds Python distributions and Debian packages on Python `3.13.5` across `linux-candidate`, `candidate-gate`, `build-python-package`, `build-debian-package`, `fetch-sidecars`, `publish-release-assets`, and `verify-published-release`. Manual `workflow_dispatch` inputs include:
 
-- `packages` — space-separated build directories; the default builds `services` and `native`.
-- `publish_pypi` — publishes built distributions to PyPI; defaults to `false` and is separate from GitHub Release promotion.
-- `promote_release` — builds all release artifacts and publishes an immutable GitHub Release from the selected existing annotated version tag.
-
-It sets `PYTHON_VERSION: "3.13.5"` and runs jobs including `linux-candidate`, `candidate-gate`, `build-python-package`, `build-debian-package`, `fetch-sidecars`, `publish-release-assets`, and `verify-published-release`. Candidate jobs must never publish to PyPI themselves; promotion goes through the candidate gate.
+- `packages`: space-separated package directories (defaults to `services` and `native`).
+- `publish_pypi`: publishes built packages to PyPI (defaults to `false`; separate from GitHub Release promotion).
+- `promote_release`: promotes artifacts to an immutable GitHub Release from an existing annotated version tag after `candidate-gate` succeeds.
 
 ### Docker Release (`docker-release.yml`)
 
-The `Docker Release` workflow publishes the headless server image to GitHub Container Registry. It runs after successful `Hybrid Runtime CI` runs on `master`, when releases are published, and on manual `workflow_dispatch` (with a `publish_image` input that defaults to `false`). Image tags include:
+Configures building, smoke-testing, and pushing the headless `linux-release` image to GitHub Container Registry under:
 
 - `ghcr.io/capsize-games/airunner/airunner:linux-headless`
 - `ghcr.io/capsize-games/airunner/airunner:linux`
 - `ghcr.io/capsize-games/airunner/airunner:latest`
 
-At the time of writing, the `build-and-push` job is gated by an always-false condition and does not publish; the workflow file notes this as deferred.
+The `build-and-push` job is currently disabled (`if: false && ...`) while full OS and Python image input review (issue [#2449](https://github.com/Capsize-Games/airunner/issues/2449)) is pending. Manual runs also require `publish_image=true` on `master` or a `v*` version tag to push.
 
-### Candidate and hardening workflows
+### Candidate and Hardening Workflows
 
-The remaining workflows validate specific release inputs on pull requests touching their paths and on manual dispatch:
+`core-debian-candidate.yml`, `cuda-build-image-inventory.yml`, `cuda-notice-complete-candidate.yml`, `libzim-candidate-validation.yml`, `runtime-wheel-hardening.yml`, and `triton-subset-candidate.yml` validate individual release inputs and wheel/Debian candidates independently of the main release gate. `CORE Debian candidate` can publish the tested CORE Debian package from an annotated version tag via manual dispatch.
 
-- `CORE Debian candidate` (`core-debian-candidate.yml`) — `workflow_dispatch` only; can publish the tested CORE Debian package from an annotated version tag.
-- `CUDA native build bootstrap` (`cuda-build-image-inventory.yml`) — pull requests touching the workflow or the llama-cpp-python patch, plus manual dispatch.
-- `CUDA wheel notice-complete candidate` (`cuda-notice-complete-candidate.yml`) — pull requests touching the workflow or CUDA wheel inputs, plus manual dispatch.
-- `libzim candidate validation` (`libzim-candidate-validation.yml`) — manual dispatch and pull requests touching libzim candidate inputs.
-- `Runtime wheel hardening candidates` (`runtime-wheel-hardening.yml`) — pull requests touching the workflow or wheel-hardening inputs, plus manual dispatch.
-- `Triton redistributable subset candidate` (`triton-subset-candidate.yml`) — manual dispatch and pull requests touching Triton subset inputs.
+## Version Management
 
-## Version management
+Each package declares its own `_RELEASE_VERSION` in its `setup.py` (overridable via `AIRUNNER_BUILD_VERSION`):
 
-Each package carries its own release version in its `setup.py`:
+- `services/setup.py`: version for `airunner-services`.
+- `native/setup.py`: version for `airunner-native`.
 
-- `services/setup.py` — `_RELEASE_VERSION` (with `AIRUNNER_BUILD_VERSION` as an environment override for `VERSION`).
-- `native/setup.py` — `_RELEASE_VERSION` (same override mechanism).
+There is no repository-root `setup.py`.
 
-There is no repository-root `setup.py`; version extraction is per-package.
+## Distribution Targets
 
-## Deployment targets
-
-- **GitHub Container Registry (ghcr.io)** — the headless server image `ghcr.io/capsize-games/airunner/airunner:linux-headless` (see `Docker Release`).
-- **PyPI** — the `services` and `native` Python packages via `PyPI Distribution`.
-- **GitHub Releases** — release assets via `PyPI Distribution` promotion on an annotated version tag.
-- **Debian packages** — via `CORE Debian candidate` and `build-debian-package` in `PyPI Distribution`.
-- **systemd** — the headless server runs as a Linux system service using `deployment/systemd/` templates and `deployment/install_distributed.sh --role daemon`.
-
-There is no itch.io deployment, Butler CLI usage, or per-platform desktop application build in the current pipeline.
+- **PyPI**: `airunner-services` and `airunner-native` via `PyPI Distribution`.
+- **GitHub Releases**: promoted release assets from annotated version tags via `PyPI Distribution`.
+- **Debian packages**: built via `CORE Debian candidate` and `build-debian-package` in `PyPI Distribution`.
+- **GitHub Container Registry (`ghcr.io`)**: headless server image (`Docker Release`, currently gated pending issue #2449).
+- **systemd**: Linux host service deployed via `deployment/install_distributed.sh --role daemon --systemd` and `deployment/systemd/`.
 
 ## Troubleshooting
 
-1. **Test failures** — check the `Hybrid Runtime CI` run logs for the failing job (`runtime-contract-tests`, `runtime-smoke`, or `packaging-gates`).
-2. **Docker build failures** — confirm the `Dockerfile` and the staged reviewed inputs; the release compose file requires the image reference to exist.
-3. **Dependency review blocks** — read the pull-request summary comment; it lists known-vulnerable versions in changed manifests.
-4. **Release promotion failures** — confirm the annotated version tag matches the source SHA using `scripts/check_release_identity.py` and that the candidate run completed successfully.
+1. **Test failures**: inspect `Hybrid Runtime CI` job logs (`runtime-contract-tests`, `runtime-smoke`, or `packaging-gates`).
+2. **Docker build failures**: verify staged reviewed inputs (`scripts/stage_docker_release_inputs.py`) and `AIRUNNER_INSTALL_PROFILES=linux-release`.
+3. **Dependency review failures**: check the PR summary comment for flagged vulnerable versions in modified manifests.
+4. **Release promotion failures**: verify that the annotated version tag matches the source SHA with `scripts/check_release_identity.py` and that `candidate-gate` passed.
 
-## Notes on retired pipeline
+## See Also
 
-Earlier descriptions of this page covered `tests.yml`, `release-pipeline.yml`, `linux-dispatch.yml`, `windows-dispatch.yml`, a `package/Dockerfile` with Ubuntu 22.04 / Python 3.10 / Qt, `setup.py` version extraction at the repository root, and itch.io deployment via Butler. Those workflows, files, and targets no longer exist in this repository. The Qt desktop GUI and paid desktop storefront are retired; this pipeline builds only the headless service.
+- [Evaluation and Testing](Evaluation-Testing-Strategy.md)
+- [Deployment](Deployment.md)
+- [Installation](Installation-instructions.md)

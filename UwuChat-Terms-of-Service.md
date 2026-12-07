@@ -1,32 +1,22 @@
-# UwU Chat — Terms of Service and Legal Documents
+# UwU Chat Terms of Service and Legal Documents
 
-> **Status:** Draft, corrected 2026-11-28. Sections 1–3 are proposed
-> legal content requiring counsel review. The implementation plan in
-> Section 4 is **not present in the current codebase**: the daemon has
-> no sign-up agreement flow, no ToS fields on the user model, and no
-> `/terms` or `/privacy` pages. Do not describe these as shipped.
+> **Draft status:** Sections 1 through 3 and Section 5 are proposed legal content requiring legal counsel review before public launch. None of the user-agreement schema fields, sign-up checks, or web legal pages in Section 4 are implemented in `services/`.
 
-## 1. Why This Matters
+## 1. Overview
 
-Before a public launch, UwU Chat needs three legal documents:
+Before public launch, UwU Chat requires three legal components:
 
-1. **Terms of Service** — defines what users can and cannot do.
-2. **Privacy Policy** — explains what data is collected and how it is used.
-3. **Sign-up Agreement** — explicit, separate consents on the registration form.
+1. **Terms of Service**: defines permitted and prohibited use.
+2. **Privacy Policy**: discloses data collection, retention, and deletion rights.
+3. **Sign-up Agreement**: explicit, separate consents on the registration screen.
 
-Without these, the platform has no legal standing to enforce user
-behavior, no Section 230-adjacent defense for user-generated characters,
-and no compliance path for state AI companion chatbot disclosure laws
-(NY, CA). The safety controls that support these documents live in
-[UwuChat-Safety-Architecture](UwuChat-Safety-Architecture.md).
+These documents establish enforcement standing, support user-generated content protections, and address state AI companion disclosure laws (such as New York and California). Technical content-safety controls are documented in [UwU Chat Safety Architecture](UwuChat-Safety-Architecture.md).
 
-## 2. Sign-up Agreement (proposed)
+## 2. Proposed Sign-up Agreement
 
-These were designed to appear on the registration screen as **three
-separate, unchecked checkboxes**, all required to proceed. A single
-"I agree to everything" checkbox is legally weaker.
+Registration requires three separate, unchecked checkboxes rather than a single bundled checkbox:
 
-```
+```text
 [ ] I am 18 years of age or older.
 
 [ ] I have read and agree to the Terms of Service and Privacy Policy.
@@ -36,162 +26,98 @@ separate, unchecked checkboxes**, all required to proceed. A single
     of any kind.
 ```
 
-**Current implementation status:** none of this exists in the service.
-The sign-up API does not validate three agreement flags, and no 422
-agreement response is emitted. Treat the flow above as a requirement
-for a future launch, not a description of the daemon. The persisted
-user model (`services/src/airunner_services/database/models/user.py`)
-stores only `username`, location fields, `unit_system`, and a JSON
-`data` blob; it has no `tos_agreed`, `age_confirmed`,
-`entertainment_confirmed`, or timestamp/IP fields.
+**Current status in code:** not implemented. The daemon has no sign-up agreement endpoint or `422` consent check. `User` (`services/src/airunner_services/database/models/user.py`) stores `username`, location fields (`zipcode`, `location_display_name`, `latitude`, `longitude`), `unit_system`, and a JSON `data` column; it has no `tos_agreed`, `age_confirmed`, `entertainment_confirmed`, timestamp, or IP columns.
 
-## 3. Terms of Service — Required Clauses (draft)
+## 3. Draft Terms of Service Clauses
 
 ### 3.1 Age Restriction
 
-> UwU Chat is strictly for users who are 18 years of age or older. By
-> creating an account and completing the sign-up agreement, you confirm
-> that you meet this requirement. We reserve the right to terminate
-> accounts if we have reasonable cause to believe a user is under 18.
+> UwU Chat is strictly for users who are 18 years of age or older. By creating an account and completing the sign-up agreement, you confirm that you meet this requirement. We reserve the right to terminate accounts if we have reasonable cause to believe a user is under 18.
 >
-> While we do not require ID verification, we rely on your credit card
-> payment and your explicit agreement as confirmation of your age.
-> Providing false information about your age is a violation of these
-> Terms and may result in immediate account termination.
+> While we do not require ID verification, we rely on your credit card payment and your explicit agreement as confirmation of your age. Providing false information about your age is a violation of these Terms and may result in immediate account termination.
 
 ### 3.2 Entertainment Purposes Only
 
-> UwU Chat is an entertainment platform. The AI characters you interact
-> with are fictional and do not represent real people or licensed
-> professionals. Nothing communicated by any character on this platform
-> constitutes medical, legal, financial, psychological, or any other
-> form of professional advice.
+> UwU Chat is an entertainment platform. The AI characters you interact with are fictional and do not represent real people or licensed professionals. Nothing communicated by any character on this platform constitutes medical, legal, financial, psychological, or any other form of professional advice.
 >
-> Do not rely on character responses for real-world decisions. Always
-> consult a qualified professional for matters affecting your health,
-> finances, or legal situation.
+> Do not rely on character responses for real-world decisions. Always consult a qualified professional for matters affecting your health, finances, or legal situation.
 
 ### 3.3 AI Disclosure
 
-> All characters on UwU Chat are generated by artificial intelligence.
-> Characters may be designed to simulate realistic conversation, but they
-> are not real people. They do not have genuine emotions, memories
-> (beyond what the platform provides), or awareness.
+> All characters on UwU Chat are generated by artificial intelligence. Characters may be designed to simulate realistic conversation, but they are not real people. They do not have genuine emotions, memories (beyond what the platform provides), or awareness.
 >
-> A persistent `[AI Character]` label is displayed in the interface to
-> satisfy state and federal AI disclosure requirements.
+> A persistent `[AI Character]` label is displayed in the interface to satisfy state and federal AI disclosure requirements.
 
-**Status:** the label is a product-surface requirement (a UwUChat web
-client concern). The daemon does not render any such label; the
-UwUChat-compatible transport in `services/src/airunner_services/api/routes/events.py`
-carries chat over WebSocket RPC and has no disclosure hook. The label
-is therefore planned web-client work, not a server guarantee.
+**Current status in code:** UI labeling belongs to the external web client. The daemon's WebSocket RPC transport (`services/src/airunner_services/api/routes/events.py`) does not render or inject a disclosure label.
 
 ### 3.4 Prohibited Content
 
 Users may not create, use, or share characters that:
 
-- Engage in or depict sexual or romantic content involving anyone
-  described as or implied to be under 18 years of age, in any form.
-- Impersonate licensed medical, mental health, legal, or financial
-  professionals in a way that could be mistaken for real professional
-  advice.
+- Engage in or depict sexual or romantic content involving anyone described as or implied to be under 18 years of age, in any form.
+- Impersonate licensed medical, mental health, legal, or financial professionals in a way that could be mistaken for real professional advice.
 - Target, harass, or threaten specific real-world individuals by name.
-- Provide instructions for creating weapons, explosives, or dangerous
-  substances.
-- Are designed to circumvent the platform's safety systems (prompt
-  injection, jailbreaking, etc.).
+- Provide instructions for creating weapons, explosives, or dangerous substances.
+- Are designed to circumvent the platform's safety systems (prompt injection, jailbreaking, etc.).
 
-Violations may result in immediate account termination and may be
-reported to relevant authorities where required by law.
+Violations may result in immediate account termination and reporting to relevant authorities where required by law.
 
 ### 3.5 User-Generated Characters
 
-> You are responsible for the characters you create. By creating a
-> character, you confirm it complies with these Terms. Capsize LLC is
-> not responsible for character behavior that falls within these Terms,
-> but we reserve the right to remove any character that violates them.
+> You are responsible for the characters you create. By creating a character, you confirm it complies with these Terms. Capsize LLC is not responsible for character behavior that falls within these Terms, but we reserve the right to remove any character that violates them.
 >
-> You grant Capsize LLC a license to host, store, and operate your
-> characters on the platform for the purpose of providing the service.
+> You grant Capsize LLC a license to host, store, and operate your characters on the platform for the purpose of providing the service.
 
 ### 3.6 Platform Moderation
 
-> We reserve the right to remove content, suspend, or permanently
-> terminate accounts that violate these Terms, at our sole discretion.
-> We are not obligated to provide advance notice before taking
-> moderation action.
+> We reserve the right to remove content, suspend, or permanently terminate accounts that violate these Terms, at our sole discretion. We are not obligated to provide advance notice before taking moderation action.
 >
-> We provide community reporting tools. Use them. Reporting a character
-> that violates these Terms helps protect all users.
+> We provide community reporting tools. Reporting a character that violates these Terms helps protect all users.
 
 ### 3.7 Crisis Resources
 
-> If a character conversation touches on themes of self-harm, suicide,
-> or emotional distress, the platform will display crisis resources.
-> These are provided for user safety and are not part of the AI
-> character's response.
+> If a character conversation touches on themes of self-harm, suicide, or emotional distress, the platform will display crisis resources. These are provided for user safety and are not part of the AI character's response.
 
-**Status:** no crisis-resource surfacing exists in the current daemon
-(no `crisis_detected` event, no banner). If this clause ships, the
-chat client or the UwUChat web layer must implement it; see
-[UwuChat-Safety-Architecture](UwuChat-Safety-Architecture.md) § 7.
+**Current status in code:** no crisis-resource detection or banner exists in the daemon (see [UwU Chat Safety Architecture](UwuChat-Safety-Architecture.md), Section 7). If this clause ships, the web client or backend must implement it.
 
 ### 3.8 Governing Law and Dispute Resolution
 
-> These Terms are governed by the laws of [STATE]. Any disputes arising
-> from these Terms or your use of UwU Chat will be resolved by binding
-> arbitration under the rules of [ARBITRATION BODY], rather than in
-> court, except where prohibited by law. You waive any right to a
-> class action.
-
-*(Jurisdiction and arbitration body to be filled in before launch —
-consult legal counsel.)*
+> These Terms are governed by the laws of the designated state jurisdiction (to be specified by legal counsel). Any disputes arising from these Terms or your use of UwU Chat will be resolved by binding arbitration under the rules of the designated arbitration body (to be specified by legal counsel), rather than in court, except where prohibited by law. You waive any right to a class action.
 
 ### 3.9 Limitation of Liability
 
-> To the fullest extent permitted by law, Capsize LLC shall not be
-> liable for any indirect, incidental, special, or consequential
-> damages arising from your use of UwU Chat, including but not limited
-> to reliance on AI character responses.
+> To the fullest extent permitted by law, Capsize LLC shall not be liable for any indirect, incidental, special, or consequential damages arising from your use of UwU Chat, including but not limited to reliance on AI character responses.
 
-## 4. Implementation Plan (unimplemented — do not treat as current)
+## 4. Implementation Status (Unimplemented)
 
-The former implementation plan described work that has not landed in the
-daemon. Each item below is marked with its current status:
-
-| Former step | Status in current code |
+| Required item | Status in `services/` |
 |---|---|
-| Add `tos_agreed`, `age_confirmed`, `entertainment_confirmed`, `tos_agreed_at`, `tos_agreed_ip` to the `User` model | Not present (`user.py` has none of these columns) |
-| Alembic migration via `airunner-generate-migration` | Alembic is a dependency (`services/setup.py`), but no ToS migration exists |
-| Sign-up endpoint validates three flags and records timestamp/IP | No such endpoint or validation exists |
-| Frontend: three checkboxes, disabled submit, `/terms` and `/privacy` pages | No such pages or form exist in this repo (no web client ships here) |
-| Persistent `[AI Character]` label under character name | Web-client requirement; no server rendering exists |
+| Add `tos_agreed`, `age_confirmed`, `entertainment_confirmed`, `tos_agreed_at`, `tos_agreed_ip` columns to `User` | Not present in `user.py` |
+| Alembic migration for agreement columns | No migration exists |
+| Sign-up endpoint validating all three flags and recording timestamp/IP | No endpoint exists |
+| Registration checkboxes and `/terms` and `/privacy` web pages | Not in this repository (web client responsibility) |
+| Persistent `[AI Character]` label under character name | Web client responsibility; not rendered by daemon |
 
-If this work lands, it must verify the user model, migration, endpoint
-responses, and client pages against the code at that time. Until then,
-the daemon enforces no ToS agreement.
+Until these items are implemented and verified, the daemon does not enforce Terms of Service agreements.
 
-## 5. Privacy Policy — Key Points (to be drafted by counsel)
+## 5. Privacy Policy Outline (For Counsel Drafting)
 
-| Topic | What to cover |
+| Topic | Scope to cover |
 |---|---|
 | Data collected | Account info (email, payment), character data, chat history, usage logs |
 | Data not collected | Chat content is not used for model training without explicit consent |
-| Data retention | How long chat history is kept; right to delete |
-| Third parties | LLM providers, payment processor, hosting |
-| GDPR / CCPA | Right to access, right to deletion, data portability |
-| Cookies / tracking | What analytics are used |
-| Contact | DPA contact and how to make a data request |
+| Data retention | Retention periods for chat history and account deletion process |
+| Third parties | LLM providers, payment processors, hosting infrastructure |
+| GDPR and CCPA | Access, deletion, and portability rights |
+| Cookies and tracking | Analytics and session cookies |
+| Contact | Data protection contact and data request process |
 
-## 6. Before Launch Checklist
+## 6. Pre-Launch Checklist
 
-- [ ] Have a lawyer review the ToS and Privacy Policy drafts.
-- [ ] Fill in governing law jurisdiction and arbitration body (§ 3.8).
-- [ ] Draft the full Privacy Policy text.
-- [ ] Confirm GDPR/CCPA compliance requirements for the user base.
-- [ ] Confirm the age-gate strategy is sufficient with legal counsel.
-- [ ] Implement and test the agreement fields, migration, and endpoint
-      validation in § 4 (none exist yet).
-- [ ] Implement the `[AI Character]` disclosure and crisis-resource
-      surfacing in the chat client (§ 3.3, § 3.7).
+- [ ] Legal counsel review of the Terms of Service and Privacy Policy drafts.
+- [ ] Fill in governing law jurisdiction and arbitration body (Section 3.8).
+- [ ] Draft and publish full Privacy Policy text.
+- [ ] Confirm GDPR and CCPA compliance for the target user base.
+- [ ] Confirm age-verification approach with legal counsel.
+- [ ] Implement and test user agreement columns, migration, and sign-up validation (Section 4).
+- [ ] Implement `[AI Character]` disclosure and crisis-resource surfacing in the chat client (Sections 3.3 and 3.7).

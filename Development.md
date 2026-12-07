@@ -1,143 +1,111 @@
-## Overview
+# Development
 
-This repository contains AI Runner's headless service: the daemon and FastAPI implementation in `services/`, plus the Python launcher in `native/`. The Qt desktop application and desktop storefront are retired; there is no GUI to build or test. Contributions should target the service, its Python launcher, native sidecar integration, packaging, or documentation.
+AI Runner is a headless model-worker service consisting of the daemon and FastAPI application in `services/` plus the Python launcher in `native/`. Contributions target the service, launcher, native sidecar integration, packaging, and documentation.
 
-## Installation
+## Setup
 
-[See installation page for detailed instructions](https://github.com/Capsize-Games/airunner/wiki/Installation-instructions).
+See [Installation](Installation-instructions.md) for all deployment options and [CONTRIBUTING.md](https://github.com/Capsize-Games/airunner/blob/master/CONTRIBUTING.md) for contributor policy and review rules.
 
-For local development, create an isolated environment with `uv` and install the service package and development tools:
+Create an isolated local environment with `uv` (requires Python 3.13.3+; Linux CI uses 3.13.5):
 
 ```bash
+git clone https://github.com/Capsize-Games/airunner.git
+cd airunner
 uv venv --python 3.13.5 .venv
-uv pip install --python .venv/bin/python -e "./services[development]"
+uv pip install --python .venv/bin/python -e "./services[development]" -e ./native
 ```
 
-The base metadata requires `airunner-common~=6.1.8`; its reviewed wheel is published in the [common v6.1.8 GitHub release](https://github.com/Capsize-Games/airunner-common/releases/tag/v6.1.8), while PyPI publication remains paused. See [CONTRIBUTING.md](https://github.com/Capsize-Games/airunner/blob/master/CONTRIBUTING.md) for the current contributor path and dependency status.
+`airunner-common~=6.1.8` resolves from PyPI. Extras that pull in `airunner-tts-vendor` (`all`, `headless`, `desktop`, `tts-python`, and related aggregates) are not installable from public indexes (issue [#2413](https://github.com/Capsize-Games/airunner/issues/2413)); use `./services[development]` for local development.
 
 ## Environment Variables
 
-- All values must be set in your environment or a `.env` file before running the service.
-- Be careful not to share sensitive tokens or API keys publicly.
-- See `services/README.md` for the API key (`AIRUNNER_API_KEY`), content policy (`AIRUNNER_CONTENT_POLICY_MODE`), and native backend (`AIRUNNER_LLAMA_BACKEND`) variables, and [Database.md](Database.md) for `AIRUNNER_DATABASE_URL`.
+Set runtime configuration in your shell or a `.env` file before starting the service, and never commit API keys or secrets. Common variables include `AIRUNNER_DATABASE_URL` ([Database](Database.md)), `AIRUNNER_API_KEY`, `AIRUNNER_CONTENT_POLICY_MODE`, `AIRUNNER_LLAMA_BACKEND`, and `AIRUNNER_LOG_LEVEL` ([Settings](Settings.md)):
 
-## Development Guidelines
+```bash
+export AIRUNNER_DATABASE_URL="sqlite:///path/to/database.db"
+export AIRUNNER_LOG_LEVEL="DEBUG"
+```
 
-### Documentation
+## Running the Service Locally
 
-All user-facing documentation lives in this wiki repository. Component-level `README.md` files in the main repository (for example `services/README.md`, `native/README.md`) are part of the code. Design and architecture notes that belong with the code live under `docs/` in the main repository (for example `docs/architecture/layered_product_architecture.md`).
-
-### AI development tools
-
-_**The use of AI tools to develop AI Runner is encouraged.**_
-
-- Keep full agent development limited to focused changes such as widgets (where applicable), tests, and small features.
-- Point your agent at existing code as a reference and provide detailed instructions.
-- Do some manual testing to ensure everything works as expected.
-- Your code must still be formatted correctly and follow other expected development standards.
-- Agents tend to fail on large features that span multiple modules.
-- [Join the Discord server](https://discord.gg/PUVDDCJ7gz) and share some of the things you create and the prompts and techniques you used to create them.
-
-### Setting Up the Environment
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Capsize-Games/airunner.git
-   cd airunner
-   ```
-2. Install dependencies:
-   ```bash
-   uv venv --python 3.13.5 .venv
-   uv pip install --python .venv/bin/python -e "./services[development]"
-   ```
-3. Set up environment variables in a `.env` file or export them directly:
-   ```bash
-   export AIRUNNER_DATABASE_URL="sqlite:///path/to/database.db"
-   export AIRUNNER_LOG_LEVEL="DEBUG"
-   ```
-
-### Running the Service in Development Mode
-
-Use the service console entry points declared in `services/setup.py` (`airunner-daemon`, `airunner-headless`, `airunner-service`):
+Console entry points are declared in `services/setup.py` (`airunner-headless`, `airunner-daemon`, `airunner-service`):
 
 ```bash
 airunner-headless
 ```
 
-`airunner-headless` supervises a daemon and exposes its HTTP API on loopback by default. See `services/README.md` for the compose-based runs:
+`airunner-headless` supervises a daemon and binds `127.0.0.1:8080` by default. For container development against live checkout mounts (requires staged reviewed inputs; see [Installation](Installation-instructions.md)):
 
 ```bash
 docker compose -f docker-compose.dev.yml run --rm --service-ports airunner
 ```
 
-### Testing
+## Testing and Quality Checks
 
-Test files live under `services/tests/`, following the naming convention `test_<module_name>.py`.
+Service tests live under `services/tests/` (`testpaths = ["services/tests"]` in root `pyproject.toml`), following `test_<module_name>.py`:
 
 ```bash
-# Focused bootstrap check (must pass)
+# Fast bootstrap check
 .venv/bin/python -m pytest services/tests/test_service_bootstrap.py -q
+
+# Full unit suite or component slice
+.venv/bin/python scripts/run_tests.py --unit
+.venv/bin/python scripts/run_tests.py --component llm
 ```
 
-The suite also includes runtime smoke and functional checks that can require sidecars, model files, or GPU capacity. A skipped test or absent model does not verify that workload; report them as unverified.
+Runtime smoke and functional suites may require native sidecars, local models, or a GPU. Treat skipped tests or missing runtime resources as unverified rather than passing. See [Evaluation and Testing](Evaluation-Testing-Strategy.md) for the test matrix and external `airunner-eval` harness.
 
-Use the quality reports as advisory review tools:
+Advisory code-quality reports:
 
 ```bash
 .venv/bin/python scripts/code_quality_report.py --path services/src/airunner_services
 .venv/bin/python scripts/services_complexity_report.py
 ```
 
-### Code Style
+## Code Style
 
-- Use spaces for indentation.
-- Follow PEP 8 guidelines for Python code.
-- Use `black` for code formatting:
-  ```bash
-  black .
-  ```
-  - Check for linting issues with `flake8`: **Note:** This one is optional, but recommended.
-  ```bash
-  flake8 services/src/airunner_services
-  ```
+Follow [Style Guide](Style-guide.md) (PEP 8, 4-space indentation, 79-character line length):
 
-### Editor Configuration
+```bash
+black .
+flake8 services/src/airunner_services
+mypy services/src/airunner_services
+```
 
-If you're using VSCode add this to the settings:
+Optional VS Code settings for `black` and 72/79-column rulers:
 
 ```json
 {
-   "black-formatter.args": ["--line-length", "79"],
-   "[python]": {
-        "editor.defaultFormatter": "ms-python.black-formatter",
-        "editor.formatOnSave": true,
-        "editor.rulers": [
-          {
-            "column": 72,
-            "color": "#222"
-          },
-          {
-            "column": 79,
-            "color": "#888"
-          },
-      ]
-    }
+  "black-formatter.args": ["--line-length", "79"],
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.black-formatter",
+    "editor.formatOnSave": true,
+    "editor.rulers": [
+      { "column": 72, "color": "#222" },
+      { "column": 79, "color": "#888" }
+    ]
+  }
 }
 ```
 
-### Contributing
+## Documentation Layout
 
-- Fork the repository and create a feature branch.
-- Ensure all tests pass before submitting a pull request.
-- Include detailed commit messages and documentation for new features.
+- Package READMEs (`services/README.md`, `native/README.md`) and design docs (`docs/` in the main repo) live alongside the code they describe.
+- Supplementary operator and developer guides live in this wiki (`Capsize-Games/airunner.wiki`).
 
----
+## Working with AI Coding Tools
 
-## LLM & Agent Development
+AI coding tools are welcome for focused changes such as unit tests, bug fixes, and scoped modules:
+
+- Point the tool at existing service modules as references and give concrete acceptance criteria.
+- Run formatting, linting, and targeted tests locally and inspect diffs before opening a pull request.
+- Share prompts and workflows in the [Discord community](https://discord.gg/7254Hkzc4T).
+
+## LLM, Agent, and Tool Development
 
 ### Workflow State Machine
 
-The LLM layer uses a structured workflow state machine (`services/src/airunner_services/llm/agents/workflow_state.py`) with predefined workflows (coding, research, writing, math), dynamic LLM-defined workflows, phases (discovery, planning, execution, review, complete), and TODO tracking:
+Structured multi-phase tasks use `WorkflowState` and `WorkflowType` (`services/src/airunner_services/llm/agents/workflow_state.py`) with `research`, `writing`, `math`, `simple`, and `dynamic` workflows:
 
 ```python
 from airunner_services.llm.agents.workflow_state import WorkflowState, WorkflowType
@@ -145,87 +113,52 @@ from airunner_services.llm.agents.workflow_state import WorkflowState, WorkflowT
 state = WorkflowState(workflow_type=WorkflowType.RESEARCH)
 ```
 
-Workflow tools for the LLM live in `services/src/airunner_services/llm/agents/workflow_tools.py`. See [Tool-Agent-System.md](Tool-Agent-System.md) for the tool registry, workflow tools, and dynamic workflow creation.
+Workflow tools live in `services/src/airunner_services/llm/agents/workflow_tools.py`. See [Tool & Agent System](Tool-Agent-System.md) and [Workflows](Workflows.md).
 
-### Creating New Agents
+### Creating Expert Agents
 
-To create a new specialized agent:
+1. Subclass `ExpertAgent` (`services/src/airunner_services/agents/expert_agent.py`), register capabilities with `register_capability(...)`, and implement `async execute_task(self, task, context=None)`.
+2. Register the agent with `AgentRegistry` (`services/src/airunner_services/agents/agent_registry.py`) and route tasks via `AgentRouter`.
+3. Add unit tests under `services/tests/` covering capability scoring and `execute_task`.
 
-1. **Define State Schema:**
-   ```python
-   from typing import TypedDict, Annotated
-   from langchain_core.messages import BaseMessage
-   from langgraph.graph.message import add_messages
+See [Agents](Agents.md) for full examples and `AgentConfig` persistence.
 
-   class MyAgentState(TypedDict):
-       messages: Annotated[list[BaseMessage], add_messages]
-       custom_field: str
-   ```
+### Creating LLM Tools
 
-2. **Create the agent class** under `services/src/airunner_services/agents/` (see [Agents.md](Agents.md) for the `ExpertAgent` base class, `AgentRegistry`, and templates).
+1. Decorate the function with `@tool` from `airunner_services.llm.core.tool_registry`:
 
-3. **Add Tests:**
-   - Create `services/tests/test_my_agent.py`
-   - Test agent initialization, compilation, and execution
-   - Test trajectory and tool usage
+```python
+from airunner_services.llm.core.tool_registry import ToolCategory, tool
 
-4. **Register the agent** with the registry (`services/src/airunner_services/agents/agent_registry.py`).
+@tool(
+    name="my_custom_tool",
+    category=ToolCategory.RESEARCH,
+    description="What this tool does",
+)
+def my_custom_tool(param: str) -> str:
+    """Tool description for the model.
 
-### Tool Development
+    Args:
+        param: Parameter description.
 
-**Creating New Tools:**
+    Returns:
+        Result description.
+    """
+    return f"Result: {param}"
+```
 
-1. **Define Tool Function:**
-   ```python
-   from airunner_services.llm.core.tool_registry import tool, ToolCategory
+2. Place the module in `services/src/airunner_services/llm/tools/` and import/export it in `services/src/airunner_services/llm/tools/__init__.py`.
+3. Add unit tests under `services/tests/`.
 
-   @tool(
-       name="my_custom_tool",
-       category=ToolCategory.CODE,
-       description="What this tool does",
-   )
-   def my_custom_tool(param: str) -> str:
-       """Tool description for LLM.
+Available `ToolCategory` values (`services/src/airunner_services/llm/core/tool_registry.py`):
 
-       Args:
-           param: Parameter description
+- **Task-oriented**: `AUTHOR`, `CODE`, `RESEARCH`, `QA`
+- **Cross-mode**: `CHAT`, `IMAGE`, `SYSTEM`, `FILE`, `MATH`, `CONVERSATION`, `MOOD`, `ANALYSIS`, `WORKFLOW`, `GENERATION`, `PROJECT`, `KNOWLEDGE`
+- **Legacy (still routed)**: `SEARCH`, `RAG`, `USER`
 
-       Returns:
-           Result description
-       """
-       return f"Result: {param}"
-   ```
+## Submitting Changes
 
-2. **Register Tool:**
-   - Add to the appropriate file in `services/src/airunner_services/llm/tools/`
-   - Export from `__init__.py`
-   - Tool automatically available to agents in matching category
-
-3. **Test Tool:**
-   ```python
-   def test_my_custom_tool():
-       result = my_custom_tool.invoke({"param": "test"})
-       assert "Result: test" in result
-   ```
-
-**Tool Categories** (`services/src/airunner_services/llm/core/tool_registry.py`):
-- **Mode-specific:** `AUTHOR`, `CODE`, `RESEARCH`, `QA`
-- **Cross-mode:** `CHAT`, `IMAGE`, `SYSTEM`, `FILE`, `MATH`, `CONVERSATION`, `MOOD`, `ANALYSIS`, `WORKFLOW`, `GENERATION`, `PROJECT`, `KNOWLEDGE`
-- **Legacy:** `SEARCH`, `RAG`, `USER` (being phased out in favor of the categories above)
-
----
-
-## Docker container maintenance
-
-If you make changes to the build files, be sure to test them locally before doing a PR. For this you can use the `act` tool to run the GitHub actions locally.
-
-- [Install act](https://lindevs.com/install-act-on-ubuntu/)
-- Create a github personal access token
-- Add the personal access token to a `.secrets` file in the root of the project. The file should look like this:
-  ```bash
-  CR_PAT=[REDACTED]
-  ```
-- Run the build action locally:
-  ```bash
-  act push --secret-file .secrets --verbose
-  ```
+1. Fork `Capsize-Games/airunner` and branch from `master`.
+2. Keep pull requests focused and update related documentation when behavior changes.
+3. Run the relevant tests under `services/tests/` and include exact test output in the pull request description.
+4. Keep model weights, credentials, policy corpora, and local runtime state out of commits, and preserve Apache-2.0 and third-party license notices.

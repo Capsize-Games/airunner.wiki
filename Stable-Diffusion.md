@@ -1,30 +1,33 @@
-# Image generation
+# Image Generation
 
-AI Runner ships a headless image generation service used over the HTTP API. The Qt desktop GUI and desktop storefront are retired.
+AI Runner serves image generation through the headless HTTP API (`POST /api/v1/art/generate`).
 
-## Supported Models
+## Supported Local Model
 
-The built-in model catalog ships one art model:
+The built-in art catalog (`services/src/airunner_services/bootstrap/model_bootstrap_data.py`) ships one default local model:
 
-- **Z-Image Turbo** (`Tongyi-MAI/Z-Image-Turbo`), text-to-image (`txt2img`), default model.
+- **Z-Image Turbo** (`Tongyi-MAI/Z-Image-Turbo`, `txt2img`).
 
-The catalog is defined in `services/src/airunner_services/bootstrap/model_bootstrap_data.py`.
+Z-Image uses a single detailed prompt and does not use negative prompts or a second prompt. It supports English and Chinese text rendering. Generator capability metadata is defined in `services/src/airunner_services/art/config/image_generator_capabilities.py`.
 
-## Removed Models
-
-SDXL support has been stripped from the service (release issue #2249; see `services/tests/test_release_2249_sdxl_removed.py`). The catalog carries no SDXL model, version, or branch pin, and the SDXL, ControlNet, and art LoRA modules are deleted. FLUX models such as FLUX.1-schnell are not in the current catalog.
-
-The `stablediffusion` image generator type and its manager code remain in `services/src/airunner_services/art/`, but the default catalog model is Z-Image Turbo.
-
-## Z-Image Notes
-
-Z-Image uses a single detailed prompt. It does not use negative prompts or a second prompt; include all details in the main prompt. It supports English and Chinese text rendering. See `services/src/airunner_services/art/config/image_generator_capabilities.py`.
+SDXL, ControlNet, and art LoRA support were removed in release issue #2249. FLUX models are not included in the built-in catalog. Shared diffusers manager modules remain under `services/src/airunner_services/art/managers/stablediffusion/`, while Z-Image loading and generation live under `services/src/airunner_services/art/managers/zimage/`.
 
 ## Providers
 
-Art requests select a provider per request with `GenerationRequest.provider`:
+Every `POST /api/v1/art/generate` request selects a provider via `GenerationRequest.provider`, with no silent fallback between providers:
 
-- `"local"` (default) runs on the host
-- `"muse"` calls the Meta image API
+- `"local"` (default): runs on the host's local art runtime. Prompts and input images stay on the host.
+- `"muse"`: sends requests to the Meta image API (`muse-image-1.0` at `https://api.meta.ai/v1` by default). Reads its API key only from `MODEL_API_KEY` and supports `AIRUNNER_MUSE_*` overrides.
 
-There is no silent fallback between providers. See `services/README.md` for the provider guide and examples.
+For comparison tables, privacy details, error behavior, and `curl` examples, see [`docs/art-providers.md`](https://github.com/Capsize-Games/airunner/blob/master/docs/art-providers.md) in the main repository.
+
+## MCP Image Server
+
+The optional `mcp` extra (`airunner-mcp`) exposes a stdio MCP server backed by the public art HTTP API. See [`docs/mcp-image-generation.md`](https://github.com/Capsize-Games/airunner/blob/master/docs/mcp-image-generation.md) in the main repository.
+
+## See Also
+
+- [AI Runner Manual](AI-Runner-Manual.md#art) - Art API usage
+- [Performance Optimizations](Performance-Optimizations.md) - Diffusion memory and execution controls
+- [Filters](Filters.md) - Image filter metadata and signals
+- [Settings](Settings.md) - Art and Muse environment variables

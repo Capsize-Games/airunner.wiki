@@ -1,44 +1,59 @@
-# Using AI Runner with RAG (Retrieval-Augmented Generation)
+# RAG Search (Retrieval-Augmented Generation)
 
-AI Runner provides Retrieval-Augmented Generation (RAG) that enhances responses with knowledge from ingested documents.
+AI Runner supports Retrieval-Augmented Generation (RAG) to retrieve relevant passages from ingested documents (PDF, Markdown, EPUB, MOBI, and HTML) and indexed knowledge files.
 
-> **Note**: For long-term memory and fact retention, see the [Knowledge System](Knowledge-System.md) documentation.
-
-## How RAG Works in AI Runner
-
-RAG uses embedding-based retrieval: documents are indexed with an embedding model, and search returns the most relevant passages for a query. Knowledge files are also indexed so stored facts can be retrieved.
-
-Documents are loaded into memory before they can be searched. `rag_search` only searches loaded documents; documents must be loaded or indexed first.
+For long-term user facts stored in daily markdown files, see [Knowledge System](Knowledge-System.md).
 
 ## RAG vs Knowledge System
 
-- **RAG Search** (this page): Retrieves relevant passages from ingested documents (PDFs, text files, etc.) for document-based Q&A
-- **[Knowledge System](Knowledge-System.md)**: Stores specific facts learned from conversations for long-term memory and personalization
+- **RAG Search** (this page): retrieves passages from ingested documents for document-based Q&A.
+- **[Knowledge System](Knowledge-System.md)**: stores user-specific facts and preferences learned across conversations.
 
-Use RAG for document-based Q&A and the Knowledge System for remembering user-specific facts and preferences.
+## How Retrieval Works
 
-## Using RAG with Your Documents
+Documents are embedded and indexed before they can be queried (`intfloat/e5-large` is the default embedding model in `model_bootstrap_data.py`). `rag_search` queries loaded and indexed documents; documents must be loaded or indexed first.
 
-There is no desktop interface; ingestion is through the service API and tools:
+## Service API, HTTP Routes, and Tools
 
-- `rag_search` - Search loaded documents for a query
-- `search_knowledge_base_documents` - Search registered knowledge-base document names and paths
-- `save_to_knowledge_base` - Save a document to the knowledge base
+### HTTP Indexing Routes
 
-Loaded documents are exposed through the RAG service interface:
+Mounted under `/api/v1/llm` (`services/src/airunner_services/api/routes/llm_rag_routes.py`):
 
-- `load_file_into_rag` - Load one file into the index
-- `load_html_into_rag` - Load one HTML string into the index
-- `load_bytes_into_rag` - Load raw document bytes into the index
-- `index_all_documents` - Index every active document
-- `search(query, k=3)` - Return up to `k` retrieved document chunks
+- `POST /api/v1/llm/rag/index`
+- `POST /api/v1/llm/rag/reindex`
+- `POST /api/v1/llm/rag/index/cancel`
+- `GET /api/v1/llm/rag/index/status`
 
-Source: `services/src/airunner_services/llm/rag_service.py` and `services/src/airunner_services/llm/tools/rag_tools.py`.
+### LLM Tools
+
+Defined in `services/src/airunner_services/llm/tools/rag_tools.py`:
+
+- `rag_search`: search loaded documents for relevant passages.
+- `search_knowledge_base_documents`: search registered knowledge-base document names and paths.
+- `save_to_knowledge_base`: save a document to the knowledge base.
+
+### Service Interface
+
+`services/src/airunner_services/llm/rag_service.py` exposes:
+
+- `load_file_into_rag(file_path)`: load a file into the RAG index.
+- `load_html_into_rag(html)`: load an HTML string into the index.
+- `load_bytes_into_rag(...)`: load raw document bytes into the index.
+- `ensure_indexed_files(file_paths)`: ensure the given files are indexed.
+- `index_all_documents()`: index all active documents.
+- `search(query, k=3)`: return up to `k` matching chunks.
+- `reload_rag()`, `clear_rag_documents()`, `unload_rag()`: lifecycle controls.
 
 ## Troubleshooting
 
-If RAG search returns nothing:
+If `rag_search` returns no matches:
 
-- Ensure documents are loaded or indexed before searching
-- Reduce the number of documents or split large documents into smaller chunks
-- Check the logs for errors related to indexing or the embedding model
+- Verify the target documents are loaded and indexed (`GET /api/v1/llm/rag/index/status`).
+- Split oversized documents or reduce the active document count if indexing is slow.
+- Check daemon logs for embedding model loading or extraction errors.
+
+## See Also
+
+- [Knowledge System](Knowledge-System.md) - Daily markdown user memory
+- [Tools](Tools.md) - LLM tool reference
+- [AI Runner Manual](AI-Runner-Manual.md) - HTTP API reference

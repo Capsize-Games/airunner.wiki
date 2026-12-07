@@ -1,64 +1,97 @@
-# Evaluation Testing Strategy
+# Evaluation and Testing Strategy
 
-> Current note: The daemon-backed eval suite formerly at `services/tests/eval/` was removed in-tree on 2026-09-17 (issue #2194) and moved to the external `airunner-eval` repo. Current eval methods, model coverage, and commands are maintained in `docs/agent-eval-tests.md`. The in-tree suite is `services/tests/` (flat). Counts and dataset descriptions below from the former in-tree era are historical.
+AI Runner splits testing between a fast in-tree service test suite (`services/tests/`) and an external daemon-backed LLM evaluation repository ([`Capsize-Games/airunner-eval`](https://github.com/Capsize-Games/airunner-eval)).
 
-## Math Benchmarks (historical)
+The daemon-backed agent evaluation suite formerly under `services/tests/eval/` was moved out of this repository on 2026-09-17 (issue #2194) into `Capsize-Games/airunner-eval`. Running `python scripts/run_tests.py --eval` prints a pointer to that repository rather than executing local evals. The in-tree reference for the external harness is [`docs/agent-eval-tests.md`](https://github.com/Capsize-Games/airunner/blob/master/docs/agent-eval-tests.md).
 
-Former in-tree math evaluation referenced:
+## In-Tree Service Tests
 
-- **GSM8K** — elementary/middle-school word problems (historical sample: 5 problems)
-- **MATH** Levels 1–5 — high-school to competition mathematics (historical sample: 5 per level, 25 total)
+In-tree unit, contract, and runtime smoke tests live in a flat layout under `services/tests/` (`testpaths = ["services/tests"]` in root `pyproject.toml`). They test individual modules, API contracts, safety boundaries, migrations, and runtime smoke paths using doubles or isolated fixtures.
 
-No benchmark dataset loaders were found in the current `services/` tree, so these recommendations describe the removed suite, not current code. See the external `airunner-eval` repo for any current math cases. Do not treat the historical sample sizes as a current benchmark contract.
+Common commands:
 
-Historical gap analysis (college calculus, linear algebra, statistics, applied math not covered) remains a plausible proposal for the external suite, but no implementation is present in-tree.
+```bash
+# Fast unit suite
+.venv/bin/python scripts/run_tests.py --unit
+.venv/bin/python scripts/run_tests.py --unit -v
 
-## Code Benchmarks (proposal)
+# Component slice (matches test_<prefix>*.py: llm, art, tts, stt, daemon, release)
+.venv/bin/python scripts/run_tests.py --component llm
 
-Former plans referenced HumanEval, MBPP, CodeContests, and DS-1000 with code-correctness, quality, and security evaluators. No such evaluators exist in the current tree. These are proposals for the external suite, not current capabilities.
+# Runtime smoke suites (doubles only)
+.venv/bin/python scripts/run_tests.py --llm-runtime-smoke
+.venv/bin/python scripts/run_tests.py --stt-runtime-smoke
+.venv/bin/python scripts/run_tests.py --art-runtime-smoke
+.venv/bin/python scripts/run_tests.py --tts-runtime-smoke
 
-Tool-execution surfaces that do exist today for LangGraph agents: `python_compute`, `sympy_compute`, `numpy_compute`, file tools (`list_directory`, `read_file`, `write_file`), and web tools (`scrape_website`, `search_web`, `search_news`) — see `docs/agent-eval-tests.md` and `services/src/airunner_services/llm/tools/` (`math_tools.py`, `rag_tools.py`, `web_tools.py`).
+# Direct pytest invocation
+.venv/bin/python -m pytest services/tests/test_service_bootstrap.py -q
+.venv/bin/python -m pytest services/tests -m "not eval and not benchmark and not integration" -ra
+```
 
-## Comprehensive Evaluation Categories (current vs. proposal)
+### Hybrid Runtime CI
 
-Documented current coverage (see `docs/agent-eval-tests.md`):
+`.github/workflows/eval-tests.yml` (`Hybrid Runtime CI`) runs on pull requests and pushes to `master`, `llm-refactor`, and `hybrid-runtime-foundation` (and manual dispatch) with Python 3.13 across three jobs:
 
-- Flow: baseline chat plus forced math tool path
-- Mood: persisted follow-up turn update (service log path)
-- Response quality: short-reference judged cases (`qwen3.5-9b`, `gpt-oss-20b`)
-- Forced tools: conversation/system/math/QA/file/search deterministic surfaces
-- Tool selection: non-forced datetime, math, and search routing
-- Attached documents: `rag_search` / `rag_files` retrieval (legacy markdown fixture plus Time Machine EPUB/MOBI/PDF)
+- `runtime-contract-tests`: safety, auth, download, migration, and API contract suites.
+- `runtime-smoke`: `--llm-runtime-smoke`, `--stt-runtime-smoke`, `--art-runtime-smoke`, and `--tts-runtime-smoke` via `scripts/run_tests.py`.
+- `packaging-gates`: import-boundary, dead-module, and wheel artifact checks.
 
-Proposed but not implemented in-tree: ARC, HellaSwag, WinoGrande, PIQA, MMLU, TriviaQA, NaturalQuestions, SQuAD, BoolQ, MultiRC, HumanEval/MBPP/CodeContests evaluators, and trajectory-evaluation utilities.
+## External Agent Evaluation Suite (`airunner-eval`)
 
-## Trajectory Evaluation (proposal only)
+The external evaluation suite tests real model behavior (tool selection, argument formation, RAG retrieval, mood updates, and response quality) against a live headless daemon rather than mocked LLM outputs. External side effects (database sessions, filesystem access, and network calls) are isolated via deterministic environment overrides.
 
-**Status:** No trajectory utilities exist in the current `services/` tree. Search finds only the `enable_trajectory_logging` settings column in `llm_generator_settings`.
+### Harness Flow
 
-The following evaluator names appear in old wiki pages but have no current implementation:
+1. `started_daemon()` (`services/tests/llm_functional_support.py`) launches a temporary `airunner_services.daemon` on an ephemeral port and waits for `/health`.
+2. Request helpers build deterministic payloads (prepending `/no_think` for short Qwen prompts) and post to `POST /llm/generate`.
+3. Hidden thinking blocks are stripped from the visible reply before assertions run.
+4. Assertions check visible reply text, tool names in the response payload or daemon logs, daemon-log side effects (mood updates or document retrieval anchors), or LLM-as-judge scores.
 
-- `trajectory_subsequence`, `trajectory_exact_match`, `trajectory_contains`, `trajectory_tool_usage`, `trajectory_efficiency_score`
-- `track_trajectory` / `track_trajectory_sync`
+### Documented Coverage Matrix
 
-The concept (capture node/tool execution path, give partial credit, detect inefficiency) is a reasonable future design for the external suite, but do not import or reference these names against current code.
+Per `docs/agent-eval-tests.md`, the external suites target `qwen3.5-9b` and `gpt-oss-20b`:
 
-Mode-specific routing validates no trajectory pattern either: the current workflow is a single LangGraph graph (`WorkflowManager` in `services/src/airunner_services/llm/workflow_manager.py`) with per-request tool filtering in `tool_filtering_mixin.py` (`tool_categories`, `auto_select`, `force_tool`). Tool categories include `AUTHOR`, `CODE`, `RESEARCH`, `QA`, but there is no intent classifier, mode router, or parent+subgraph graph.
+| Suite | Coverage |
+|---|---|
+| `test_agent_flow_eval.py` | Baseline chat flow plus forced argument-bearing math tool execution |
+| `test_agent_mood_eval.py` | Mood update logged on a persisted follow-up turn |
+| `test_agent_response_eval.py` | Short-reference response quality checked by judge helpers |
+| `test_agent_tool_eval.py` | Forced tool execution across conversation, system, math, QA, file, and search tools |
+| `test_agent_tool_selection_eval.py` | Non-forced routing for datetime, math, and web search prompts |
+| `test_agent_document_eval.py` | Attached-document `rag_search` retrieval over markdown, EPUB, MOBI, and PDF fixtures |
 
-## Historical Test-Count Claims (do not treat as current)
+For judged response cases using an external judge provider (such as Groq), export `AIRUNNER_TEST_JUDGE_SERVICE`, `AIRUNNER_TEST_JUDGE_MODEL`, and `GROQ_API_KEY` before running pytest. Missing local model artifacts result in skips rather than failures; treat skips as unverified.
 
-Old wiki pages claimed trajectory coverage across 54 tool eval tests, 91 trajectory-related tests, and 105 passing tests. These counts describe the removed in-tree suite and cannot be verified against the current tree (no such test files or utilities present). Use `docs/agent-eval-tests.md` timings as current local observations, not as a benchmark contract.
+## LLM Architecture Under Test
 
-## Measurement & Tracking
+```text
+START -> model -> tools -> model -> END
+```
 
-Suggested metrics for any future suite: pass rate, average score, execution time, token cost. Historical wiki-automation notes (an `Evaluation-Results.md` update script) refer to the removed in-tree suite; no such script exists in the current tree.
+- **Workflow**: single LangGraph workflow in `services/src/airunner_services/llm/workflow_manager.py` (`WorkflowManager`).
+- **Checkpointing**: `DatabaseCheckpointSaver` (`services/src/airunner_services/llm/managers/database_checkpoint_saver.py`).
+- **Tool registry and binding**: `@tool` and `ToolRegistry` (`services/src/airunner_services/llm/core/tool_registry.py`), wrapped with LangChain metadata attributes by `ToolManager` (`services/src/airunner_services/llm/tool_manager.py`).
+- **Per-request filtering**: `ToolFilteringMixin` (`services/src/airunner_services/llm/managers/mixins/tool_filtering_mixin.py`), supporting `tool_categories`, auto-selection, `force_tool`, and `CATEGORY_ALIASES` (`user_data`/`memory` -> `knowledge`; `agent`/`agents` -> `system`).
 
-## Implementation Priority (historical)
+## Scope Boundaries
 
-The old priority list (code generation next, then wiki script, then MBPP/MMLU/ARC) is superseded by the relocation to `airunner-eval`. Priorities for the external suite should be tracked there, with `docs/agent-eval-tests.md` as the in-tree pointer.
+The following items are not implemented in `services/`:
 
-## Next Steps
+- **Trajectory evaluation utilities**: no `trajectory_evaluator.py`, `tracking.py`, or `track_trajectory_sync` helpers exist in `services/src/airunner_services/` (only the `enable_trajectory_logging` settings column exists in `llm_generator_settings`).
+- **Standard academic benchmark loaders**: no GSM8K, MATH, HumanEval, MBPP, MMLU, or ARC loaders exist in `services/`. Any new benchmark datasets belong in `Capsize-Games/airunner-eval`.
+- **Mode-subgraph routers**: there is no intent-classifier node or parent/subgraph mode router; tool isolation uses per-request category filtering (see [Auto Mode Tool Classification](Auto-Mode-Tool-Classification.md)).
 
-- Run eval cases from the external `airunner-eval` repo per `docs/agent-eval-tests.md`.
-- Report in-tree unit results via `python scripts/run_tests.py --unit`.
-- Propose math/code/reasoning benchmark additions in the external suite, not as in-tree `services/` features.
+## Writing and Troubleshooting Eval Cases
+
+- Prefer deterministic forced-tool or return-direct tool surfaces for regression checks; reserve non-forced selection and judged response tests for prompt-variation suites.
+- For local GGUF models, non-forced tool-selection cases can complete tool selection and still hit `504 Gateway Timeout` on final synthesis. Assert on observed tool calls in both response payloads and daemon logs, with fallback parsing for models that emit text pseudo-calls.
+- Verify `/health` and confirm local model files exist if a live daemon case skips or times out.
+
+## See Also
+
+- [`docs/agent-eval-tests.md`](https://github.com/Capsize-Games/airunner/blob/master/docs/agent-eval-tests.md)
+- [`Capsize-Games/airunner-eval`](https://github.com/Capsize-Games/airunner-eval)
+- [CI/CD Pipeline](CI-CD-Pipeline.md)
+- [Auto Mode Tool Classification](Auto-Mode-Tool-Classification.md)
+- [Development](Development.md)

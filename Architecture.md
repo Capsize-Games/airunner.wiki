@@ -1,47 +1,44 @@
 # Architecture Overview
 
-AI Runner is a headless daemon and FastAPI service. The Qt desktop GUI and desktop storefront are retired; there is no GUI. Consumers such as airunnerweb and other applications talk to the service over HTTP and WebSocket.
+AI Runner is a headless daemon and FastAPI service. Consumers such as `airunnerweb` connect to the service over HTTP and WebSocket; the Qt desktop GUI and storefront are retired.
 
-See [docs/architecture/layered_product_architecture.md](https://github.com/Capsize-Games/airunner/blob/master/docs/architecture/layered_product_architecture.md) for the package boundary document.
+For package ownership rules and transitional boundaries, see [docs/architecture/layered_product_architecture.md](https://github.com/Capsize-Games/airunner/blob/master/docs/architecture/layered_product_architecture.md).
 
 ## Core Principles
 
-- **Headless service**: the daemon and API live in `services/`; the native launcher (`native/`) starts and supervises it
-- **Modularity**: features are organized as packages under `services/src/airunner_services/`
-- **HTTP/WebSocket boundary**: external applications use the daemon HTTP client (`airunner_services.daemon_client`), not in-process GUI widgets
-- **Privacy-first**: runs offline with local models, with optional online features (model downloads from Hugging Face, web search, remote weather) that consumers opt into
-- **Hardware-aware**: model management detects hardware and applies resource limits
-
----
+- **Headless service**: the daemon and API live in `services/`; `native/` provides the Python launcher and runtime layout helpers.
+- **Modularity**: features are organized as packages under `services/src/airunner_services/`.
+- **HTTP/WebSocket boundary**: external applications use HTTP/WebSocket routes or the daemon client (`airunner_services.daemon_client`).
+- **Local-first operation**: local models run offline, while online features (Hugging Face downloads, web search, Open-Meteo weather, Meta Muse art) are opt-in.
+- **Hardware-aware loading**: `model_management/` profiles system memory and GPU capabilities to select quantization and manage resource limits.
 
 ## Package Layout
 
-| Path | Role |
+| Path or repo | Role |
 |---|---|
-| `services/` | Headless daemon, FastAPI server, runtime orchestration, downloads, persistence |
-| `native/` | Python launcher entry point and runtime layout helpers |
-| `airunner-common` (separate repo) | Shared contracts and settings required by the service packages (`AIRUNNER_BASE_PATH`, `AIRUNNER_DB_URL`, `SignalCode`, and related shared code) |
-| `airunner-native` (separate repo) | Builds and publishes the llama.cpp and whisper.cpp sidecars |
+| `services/` | Headless daemon, FastAPI server, runtime orchestration, downloads, and persistence (`airunner-services`) |
+| `native/` | Python launcher entry point (`airunner-native`) and runtime layout helpers |
+| `airunner-common` (separate repo) | Shared contracts, enums (`SignalCode`, `TTSModel`), and environment settings (`AIRUNNER_BASE_PATH`, `AIRUNNER_DB_URL`) |
+| `airunner-native` (separate repo) | Builds and publishes pinned `llama.cpp` and `whisper.cpp` sidecar binaries |
 
-Importable service code is under `services/src/airunner_services/`. There is no `src/` GUI tree in this repository.
+Importable service code lives under `services/src/airunner_services/`.
 
-```
+```text
 Consumer app (airunnerweb, etc.)
-        │  HTTP / WebSocket
-        ▼
-native/ launcher ──► services/ daemon ──► llama.cpp / whisper.cpp sidecars
-                        │
-                        ▼
-                   AIRUNNER_BASE_PATH (data, database, caches)
+        |  HTTP / WebSocket
+        v
+native/ launcher --> services/ daemon --> llama.cpp / whisper.cpp sidecars
+                        |
+                        v
+                   AIRUNNER_BASE_PATH (data, database, caches, models)
 ```
-
----
 
 ## Signal Mediator Pattern
 
-In-process components communicate through the **SignalMediator** pattern. The mediator lives in `services/src/airunner_services/utils/application/signal_mediator.py`; components mix in `MediatorMixin` (`services/src/airunner_services/utils/application/mediator_mixin.py`) to register handlers and emit signals. `SignalCode` values come from `airunner_common.contract_enums`.
+In-process components communicate through `SignalMediator` (`services/src/airunner_services/utils/application/signal_mediator.py`). Components inherit from `MediatorMixin` (`services/src/airunner_services/utils/application/mediator_mixin.py`) to register handlers and emit signals keyed by `SignalCode` from `airunner_common.contract_enums`:
 
 ```python
+from airunner_common.contract_enums import SignalCode
 from airunner_services.utils.application import MediatorMixin
 
 class MyComponent(MediatorMixin):
@@ -57,139 +54,103 @@ class MyComponent(MediatorMixin):
         self.emit_signal(SignalCode.SOME_RESULT, {"status": "done"})
 ```
 
-The mediator decouples components so they do not hold direct references to each other. It is an in-process mechanism; external applications connect over HTTP/WebSocket instead.
-
----
+The mediator is in-process only. Cross-boundary communication between the daemon and runtimes uses IPC envelopes, and external consumers use HTTP/WebSocket. See [Messaging System](Messaging-System.md).
 
 ## Module Structure
 
 ### Service modules (`services/src/airunner_services/`)
 
-- **api/** - FastAPI server (`api/server.py`), route modules under `api/routes/`, and the shared API service base (`api/api_service_base.py`)
-- **daemon.py / daemon_client/** - Daemon entry point and the canonical daemon HTTP client
-- **agents/** - Expert agent registry, router, and templates (`agent_registry.py`, `agent_router.py`, `expert_agent.py`, `templates.py`)
-- **llm/** - Language models, LangGraph workflow state, and tools (`llm/agents/`, `llm/managers/`, `llm/tools/`, `llm/core/`)
-- **art/** - Image generation runtimes (currently Z-Image; see `art/managers/zimage/`)
-- **tools/** - Service-owned tool helpers (`tools/base_tool.py`, `tools/web_tools.py`)
-- **model_management/** - Hardware-aware model resource management
-- **database/** - SQLAlchemy models, session management, and Alembic migrations
-- **conversations/** - Conversation history management
-- **workers/** - Background service workers (see Worker Pattern below)
+- `api/`: FastAPI server (`api/server.py`), route modules (`api/routes/`), Pydantic contracts, and `api/services/`.
+- `daemon.py` and `daemon_client/`: daemon entry point and canonical daemon HTTP client.
+- `agents/`: expert agent base class, registry, router, shipped experts, and runtime records (`expert_agent.py`, `agent_registry.py`, `agent_router.py`, `expert_agents/`, `runtime/`).
+- `llm/`: language models, LangGraph workflow manager (`workflow_manager.py`), workflow state/tools (`llm/agents/`), tool registry (`llm/core/`), managers/mixins (`llm/managers/`), and built-in tools (`llm/tools/`).
+- `art/`: image generation runtimes (Z-Image Turbo under `art/managers/zimage/`, shared diffusers mixins under `art/managers/stablediffusion/`, background removal under `art/managers/rmbg/`).
+- `video/`: video service contracts and execution helpers.
+- `tools/`: web search providers (`DuckDuckGoProvider`, `ArxivProvider`), web tools, and `WebContentExtractor`.
+- `model_management/`: hardware profiling, quantization strategy, model registry, memory allocator, and resource manager.
+- `content_safety/` and `content_safety_gate.py`: optional text and image content policy gates.
+- `database/`: SQLAlchemy models, session management, and Alembic migrations.
+- `conversations/` and `knowledge.py`: conversation history and daily markdown knowledge storage.
+- `runtimes/`: sidecar clients, local fallback runtime, eSpeak CLI renderer, daemon config, and PostgreSQL runtime confinement.
+- `workers/`: background service workers.
 
 ### Native launcher (`native/`)
 
-- **native/src/airunner_native/** - Launcher entry point and runtime layout helpers
-- Sidecar binaries (llama.cpp, whisper.cpp) are built in the separate `airunner-native` repository
+- `native/src/airunner_native/`: launcher entry point (`launcher.py`), crash handler, and repo/runtime path helpers.
+- Native `llama.cpp` and `whisper.cpp` sidecars are built in [`Capsize-Games/airunner-native`](https://github.com/Capsize-Games/airunner-native).
 
----
+## API Server
 
-## API Services
+`services/src/airunner_services/api/server.py` registers versioned FastAPI routers under `/api/v1` (health, daemon, llm, state, persistence, settings, catalog, library, workspace, art, video, world, stream, downloads, setup, tts, stt, and events) plus legacy compatibility routes at root. The server binds loopback (`127.0.0.1`) by default; non-loopback binds require `AIRUNNER_API_KEY`.
 
-The FastAPI server in `services/src/airunner_services/api/server.py` exposes REST and WebSocket endpoints for the service surface (LLM, art generation, TTS, STT, conversations, state, catalog, and administration). Route modules live under `services/src/airunner_services/api/routes/`.
-
-External consumers use the canonical HTTP client in `services/src/airunner_services/daemon_client/` rather than importing service internals. The server binds to loopback by default; a non-loopback bind requires `AIRUNNER_API_KEY`.
-
-See `services/README.md` for the console entry points (`airunner-daemon`, `airunner-headless`, `airunner-service`) and per-feature API notes.
-
----
+Console entry points declared in `services/setup.py` include `airunner-daemon`, `airunner-headless`, `airunner-service`, `airunner-mcp`, and download/maintenance scripts.
 
 ## Model Management System
 
-Universal model resource management with automatic hardware detection and quantization, in `services/src/airunner_services/model_management/`:
+Centralized resource management lives in `services/src/airunner_services/model_management/`:
 
-- **HardwareProfiler** (`hardware_profiler.py`) - Detects VRAM, RAM, and compute capability
-- **QuantizationStrategy** (`quantization_strategy.py`) - Selects quantization based on detected hardware
-- **ModelRegistry** (`model_registry.py`) - Registry of supported models and requirements
-- **MemoryAllocator** (`memory_allocator.py`) - Tracks VRAM/RAM allocation to prevent OOM
-- **ModelResourceManager** (`model_resource_manager.py`) - Central coordinator (singleton)
+- `HardwareProfiler` (`hardware_profiler.py`): detects VRAM, RAM, and CUDA compute capability.
+- `QuantizationStrategy` (`quantization_strategy.py`): picks quantization level for a model size and hardware profile.
+- `ModelRegistry` (`model_registry.py`): stores model metadata and aliases for LLM, image, TTS, and STT models.
+- `MemoryAllocator` (`memory_allocator.py`): tracks VRAM and RAM allocations.
+- `ModelResourceManager` (`model_resource_manager.py`): coordinates unload/offload and memory-pressure checks.
 
-```python
-from airunner_services.model_management import ModelResourceManager
-
-manager = ModelResourceManager()
-# Auto-selects a suitable model/quantization for the detected hardware,
-# then prepares loading with resource allocation checks.
-```
-
-Art model loading resolves through this manager (for example, `art/managers/zimage/mixins/zimage_pretrained_loader_helper.py`).
-
----
+See [Model Management](Model-Management.md) for usage examples.
 
 ## Database Architecture
 
-AI Runner uses SQLAlchemy with Alembic migrations. See [Database.md](Database.md) for details. Models live in `services/src/airunner_services/database/models/` and inherit from the service `BaseModel` (`services/src/airunner_services/database/base.py`), which provides a swappable `.objects` manager (the default `RealBaseManager` is used by the API layer).
+AI Runner uses SQLAlchemy 2.x with Alembic migrations. ORM models live in `services/src/airunner_services/database/models/` and inherit from `BaseModel` (`services/src/airunner_services/database/base.py`), which provides a swappable `.objects` manager (`RealBaseManager` by default).
 
-**Key systems:**
-- **Conversation state** - `database_chat_message_history.py` and `database_checkpoint_saver.py` under `services/src/airunner_services/llm/managers/`
-- **Knowledge** - RAG models under `services/src/airunner_services/database/models/` (for example `companion_fact.py`, `embedding.py`, `document.py`)
-- **Agent configs** - `agent_configs` table (`database/models/agent_config.py`)
-- **Settings** - persisted rows (for example `airunner_settings.py`, `llm_generator_settings.py`), not QSettings
+Key persisted data:
 
-**Supported engines:**
-- SQLite (default, under `AIRUNNER_BASE_PATH`, typically `~/.local/share/.airunner/`)
-- PostgreSQL via `AIRUNNER_DATABASE_URL` (see `services/src/airunner_services/database/runtimes/postgresql_runtime.py`)
+- **Conversation state**: `database_chat_message_history.py` and `database_checkpoint_saver.py` under `services/src/airunner_services/llm/managers/`.
+- **Knowledge and RAG**: `document.py`, `embedding.py`, `companion_fact.py`, `companion_session.py`, `companion_turn.py`.
+- **Agent configs and custom tools**: `agent_config.py` (`agent_configs` table) and `llm_tool.py`.
+- **Settings**: database rows (`airunner_settings.py`, `llm_generator_settings.py`, `memory_settings.py`, etc.).
 
----
+Supported engines:
+
+- **SQLite** (default): under `AIRUNNER_BASE_PATH` (`~/.local/share/airunner/data/`).
+- **PostgreSQL**: configured via `AIRUNNER_DATABASE_URL` and normalized for Psycopg 3 through `services/src/airunner_services/runtimes/postgresql_runtime.py`.
+
+See [Database](Database.md) for migration commands and conventions.
 
 ## LLM System Architecture
 
-### Structured workflow state
+The LLM layer runs one LangGraph workflow (`WorkflowManager` in `services/src/airunner_services/llm/workflow_manager.py`) with database checkpointing (`DatabaseCheckpointSaver`) and per-request tool-category filtering (`ToolFilteringMixin` and `ToolClassificationMixin`).
 
-The LLM layer uses a single LangGraph workflow with an explicit workflow state machine (`services/src/airunner_services/llm/agents/workflow_state.py`) that supports:
+- **Structured workflow state** (`services/src/airunner_services/llm/agents/workflow_state.py`): supports predefined workflows (`research`, `writing`, `math`, `simple`), runtime-defined `dynamic` workflows, phases (`discovery`, `planning`, `execution`, `review`, `complete`), and TODO tracking (`TodoStatus`). `WorkflowType.CODING` remains only as a legacy compatibility enum value and is rejected by `start_workflow`.
+- **Tool registry**: built-in tools register via `@tool` in `services/src/airunner_services/llm/core/tool_registry.py` and live under `services/src/airunner_services/llm/tools/`, `tools/web_tools.py`, `llm/agents/workflow_tools.py`, and `llm/long_running/`. Custom tools persist in `llm_tool.py`.
 
-- **Predefined workflows** - coding, research, writing, math (`WorkflowType.CODING/RESEARCH/WRITING/MATH`)
-- **Dynamic workflows** - LLM-defined phase sequences at runtime (`WorkflowType.DYNAMIC`)
-- **Phases** - discovery, planning, execution, review, complete (`Phase`)
-- **TODO items** - tracked through `TodoStatus` (not started, in progress, blocked, completed, skipped)
-
-Workflow tools for the LLM live in `services/src/airunner_services/llm/agents/workflow_tools.py`; prompts live in `workflow_prompts.py`. See [Tool-Agent-System.md](Tool-Agent-System.md) for the tool registry and agent system in detail.
-
-> Retired: the former per-mode routing columns (`use_mode_routing`, `mode_override`) were removed; the corresponding Alembic revision `48b1c0d3e4f5_drop_retired_mode_routing_columns` drops them. Do not document mode-based routing as current behavior.
-
-### LangGraph workflows
-
-- **StateGraph** - defines the single workflow with nodes and edges
-- **Checkpointing** - conversation state persists via `database_checkpoint_saver.py` in `services/src/airunner_services/llm/managers/`
-- **Tool calling** - tools are registered through the decorator-based `ToolRegistry` (`services/src/airunner_services/llm/core/tool_registry.py`)
-
-### Tools
-
-Built-in tools live in `services/src/airunner_services/llm/tools/` and include knowledge/recall (`knowledge_tools.py`), retrieval (`rag_tools.py`, `research_rag_tools.py`), conversation tools (`conversation_tools.py`), math tools (`math_tools.py`), image tools (`image_tools.py`), and system tools (`system_tools.py`), plus on-demand tool discovery (`tool_search_tool.py`). Custom tools persist via the `llm_tool` model (`database/models/llm_tool.py`).
-
----
+See [Tool & Agent System](Tool-Agent-System.md) and [Auto Mode Tool Classification](Auto-Mode-Tool-Classification.md).
 
 ## Worker Pattern
 
-Background tasks use service-owned workers (`services/src/airunner_services/workers/worker.py`). The base class mixes in `RuntimeContextMixin`, `MediatorMixin`, and a `QObject` fallback shim (`utils/application/runtime_primitives.py`), so workers keep the signal-based shape without requiring Qt.
+Background workers inherit from `Worker` (`services/src/airunner_services/workers/worker.py`), which combines `RuntimeContextMixin`, `MediatorMixin`, and non-Qt runtime shims (`utils/application/runtime_primitives.py`).
 
 ```python
-from airunner_services.workers.worker import Worker, QueueType
+from typing import Any
+from airunner_common.contract_enums import SignalCode
+from airunner_services.workers.worker import QueueType, Worker
 
 class MyWorker(Worker):
     queue_type = QueueType.GET_NEXT_ITEM  # or GET_LAST_ITEM, NONE
 
     def handle_message(self, message: Any):
-        # Process queue item
+        result = self.process(message)
         self.emit_signal(SignalCode.RESULT, {"data": result})
 ```
 
-- **Queue types**: FIFO (`GET_NEXT_ITEM`), LIFO (`GET_LAST_ITEM`), none (immediate)
-- **Shipped workers**: `llm_generate_worker.py`, `sd_worker.py`, `tts_generator_worker.py`, `audio_processor_worker.py`, `image_export_worker.py`
-
----
-
-## Service Runtime
-
-The service has no Qt GUI. Startup, logging, and lifecycle are handled by the daemon entry points declared in `services/setup.py` (`airunner-daemon`, `airunner-headless`, `airunner-service`). Log hygiene helpers live in `services/src/airunner_services/utils/application/log_hygiene.py`.
-
----
+- **Queue types**: FIFO (`GET_NEXT_ITEM`), LIFO (`GET_LAST_ITEM`), or immediate (`NONE`).
+- **Shipped workers**: `llm_generate_worker.py`, `sd_worker.py`, `tts_generator_worker.py`, `audio_processor_worker.py`, `image_export_worker.py`.
 
 ## Further Reading
 
-- [Development.md](Development.md) - Development setup and guidelines
-- [Database.md](Database.md) - Database schema and migrations
-- [Modules.md](Modules.md) - Component module overview
-- [Tool-Agent-System.md](Tool-Agent-System.md) - Tool registry, workflow state, and agent system
-- [Agents.md](Agents.md) - Expert agent registry and templates
-- [Fine-Tuning.md](Fine-Tuning.md) - LLM fine-tuning system
-- [Knowledge-System.md](Knowledge-System.md) - Long-term memory and fact retention
+- [Development](Development.md) - Setup and contributor workflow
+- [Database](Database.md) - Schema, engines, and Alembic migrations
+- [Modules](Modules.md) - Component module overview
+- [Messaging System](Messaging-System.md) - Signal mediator and runtime IPC
+- [Tool & Agent System](Tool-Agent-System.md) - Tool registry, workflow state, and agents
+- [Auto Mode Tool Classification](Auto-Mode-Tool-Classification.md) - Per-request tool selection
+- [Agents](Agents.md) - Expert agent registry and router
+- [Knowledge System](Knowledge-System.md) - Daily markdown memory and fact retention
